@@ -73,6 +73,29 @@ A bottom bar with four destinations; the month opens first.
 - **Plan**: the overview (months with In, Out, Result, Balance and the instalments that end),
   the payslip model with dependants, the monthly bill template and the vacations.
 
+## Launcher integration (Kvaesitso)
+
+Ricardo's launcher is [Kvaesitso](https://github.com/MM2-0/Kvaesitso). Checked against its docs
+and source (2026-12-07): third-party apps cannot add a new kind of Kvaesitso widget or new kinds
+of search results; plugins can be weather, file, place, contact or calendar providers. Two
+integrations fit, both inside the Tirelire APK (one install through Obtainium):
+
+- **Calendar plugin** (`de.mm20.launcher2:plugin-sdk`, `CalendarProvider`, an exported content
+  provider with the `de.mm20.launcher2.action.PLUGIN` intent filter). Each unpaid bill, card
+  bill and expected repayment of the current and next month is an all-day **task** on its due
+  day (`includeTime = false`, `isCompleted` = paid or received), in a "Tirelire" calendar list
+  with its own colour. They appear in Kvaesitso's calendar widget next to the real events, with
+  the checkmark when done, and in search ("nubank" finds the Nubank bill). Tapping one opens
+  Tirelire on that line through its `uri` (`tirelire://month/2027-01/...`), where it can be
+  marked paid. Read only: the launcher cannot tick a task itself.
+- **App widget** (Jetpack Glance, dynamic colours) that looks like Kvaesitso's own cards: the
+  month's FREE large, "still to pay" and the next due bill under it, and an **Add purchase**
+  button. Kvaesitso hosts app widgets with borderless, background and theme-colour options, so
+  with the background on and theme colours it sits among the weather and music widgets like one
+  of them. It works in any other launcher too.
+- **App shortcuts**: "Add card purchase" (opens the Add sheet) on a long press of the icon,
+  which Kvaesitso also lists in search.
+
 ## Milestones
 
 1. **Core and vectors**: the Kotlin port with JVM unit tests: the tax and payroll cases of
@@ -84,11 +107,12 @@ A bottom bar with four destinations; the month opens first.
    delete with confirmation for deletes, undo.
 4. **The rest**: Cards and Plan screens, creating months, bonuses, vacations, payslip and
    template editing.
-5. **Release**: icon (the desktop's pixel piggy bank on a Material adaptive background),
-   README with a screenshot from his phone, signed 0.1.0 on Disroot and Codeberg, Obtainium.
+5. **Launcher**: the app widget, the shortcut and the Kvaesitso calendar plugin.
+6. **Release**: icon (the desktop's pixel piggy bank on a Material adaptive background),
+   README with a screenshot from his phone, Credits (Kvaesitso's plugin SDK, Apache-2.0), signed 0.1.0 on Disroot and Codeberg, Obtainium.
 
-## Open questions
+## Decided
 
-- Should the Add sheet remember the last card and the people who owe money, and suggest
-  names from past purchases?
-- A home-screen widget showing FREE and the next due bill: wanted, or is the shortcut enough?
+- The Add sheet remembers the last card and the people who owe money, and suggests names from
+  past purchases (Ricardo, 2026-12-07: try it, remove it if it gets in the way).
+- Launcher integration as above: calendar plugin, app widget and shortcut (2026-12-07).
