@@ -50,14 +50,14 @@ import kotlinx.coroutines.launch
 import local.tirelire.core.Budget
 import local.tirelire.core.Data
 import local.tirelire.core.Money
-import local.tirelire.core.Totals
 import local.tirelire.core.Ym
 
 /**
  * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right, then
  * the month's In and Out in thin outlined boxes and its FREE below them, bare. The arrows move between months, the
  * month name goes back to the current one. No fill anywhere, so the wallpaper shows through (in Kvaesitso, turn
- * Borderless on); the text takes the theme's accent colours.
+ * Borderless on). The top row is in the plain text colour, like Kvaesitso's calendar; In, Out and FREE take the
+ * secondary, tertiary and primary accents.
  */
 class TirelireWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 110.dp), DpSize(180.dp, 200.dp)))
@@ -66,42 +66,44 @@ class TirelireWidget : GlanceAppWidget() {
         provideContent { GlanceTheme { Card(context) } }
     }
 
-    private fun totals(context: Context, ym: Ym): Totals? = try {
+    private fun data(context: Context): Data? = try {
         Hub.init(context)
-        val data = Hub.state.value.data ?: Data.load(Hub.state.value.folder)
-        if (ym in data.months) Budget.totalsOf(data, ym) else null
+        Hub.state.value.data ?: Data.load(Hub.state.value.folder)
     } catch (e: Exception) {
-        android.util.Log.w("Tirelire", "widget totals failed", e)
+        android.util.Log.w("Tirelire", "widget data failed", e)
         null
     }
 
     @Composable
     private fun Card(context: Context) {
         val today = Ym.today()
-        val ym = currentState(MONTH)?.let { Ym.parse(it) } ?: today
-        val t = totals(context, ym)
+        val data = data(context)
+        // The current month, or the next created one when it was skipped (tracking starts later).
+        val home = data?.months?.keys?.let { months -> if (today in months) today else months.firstOrNull { it > today } } ?: today
+        val ym = currentState(MONTH)?.let { Ym.parse(it) } ?: home
+        val t = data?.takeIf { ym in it.months }?.let { Budget.totalsOf(it, ym) }
         val tall = androidx.glance.LocalSize.current.height >= 200.dp
         val open = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_MONTH))
         val add = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_ADD))
         val c = GlanceTheme.colors
         Column(GlanceModifier.fillMaxSize().padding(horizontal = 4.dp)) {
             Row(GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(R.drawable.sym_chevron_left, "Previous month", c.primary, move(ym.prev()))
+                Icon(R.drawable.sym_chevron_left, "Previous month", c.onSurface, move(ym.prev()))
                 Box(
-                    GlanceModifier.defaultWeight().height(40.dp).cornerRadius(20.dp).clickable(move(today)),
+                    GlanceModifier.defaultWeight().height(40.dp).cornerRadius(20.dp).clickable(actionRunCallback<MoveMonth>()),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val name = ym.full().let { if (ym.year == today.year) it.substringBefore(' ') else it }
-                    Text(name, maxLines = 1, style = TextStyle(color = c.primary, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+                    val name = ym.full().let { if (ym.year == home.year) it.substringBefore(' ') else it }
+                    Text(name, maxLines = 1, style = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium))
                 }
-                Icon(R.drawable.sym_chevron_right, "Next month", c.primary, move(ym.next()))
+                Icon(R.drawable.sym_chevron_right, "Next month", c.onSurface, move(ym.next()))
                 Spacer(GlanceModifier.width(8.dp))
-                Icon(R.drawable.sym_add, "Add purchase", c.primary, add)
-                Icon(R.drawable.sym_savings_fill1, "Open Tirelire", c.primary, open)
+                Icon(R.drawable.sym_add, "Add purchase", c.onSurface, add)
+                Icon(R.drawable.sym_savings_fill1, "Open Tirelire", c.onSurface, open)
             }
             if (t == null) {
                 Box(GlanceModifier.fillMaxWidth().defaultWeight().clickable(open), contentAlignment = Alignment.Center) {
-                    Text("No budget for this month", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
+                    Text("No budget for ${ym.full().substringBefore(' ')}", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
                 return@Column
             }
@@ -160,18 +162,18 @@ class TirelireWidget : GlanceAppWidget() {
     private fun move(ym: Ym) = actionRunCallback<MoveMonth>(actionParametersOf(TARGET to ym.toString()))
 
     companion object {
-        /** The month the widget shows, `YYYY-MM`; unset means the current month. */
+        /** The month the widget shows, `YYYY-MM`; unset means the current month (or the next created one). */
         val MONTH = stringPreferencesKey("month")
         val TARGET = ActionParameters.Key<String>("target")
     }
 }
 
-/** An arrow or the month name: show another month in this widget only. */
+/** An arrow (to its target month) or the month name (back to the current month): this widget only. */
 class MoveMonth : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val target = parameters[TirelireWidget.TARGET] ?: return
+        val target = parameters[TirelireWidget.TARGET]
         updateAppWidgetState(context, glanceId) { prefs: androidx.datastore.preferences.core.MutablePreferences ->
-            if (target == Ym.today().toString()) prefs.remove(TirelireWidget.MONTH) else prefs[TirelireWidget.MONTH] = target
+            if (target == null) prefs.remove(TirelireWidget.MONTH) else prefs[TirelireWidget.MONTH] = target
         }
         TirelireWidget().update(context, glanceId)
     }
