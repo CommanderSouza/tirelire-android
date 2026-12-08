@@ -43,9 +43,9 @@ import local.tirelire.core.Data
 import local.tirelire.core.Ym
 
 /**
- * The home-screen strip: one row of rounded pills (the piggy bank, the month's FREE, the next
- * bill, +), transparent around them. Made for Kvaesitso with Borderless on, Background card
- * off and theme colours on; the pills use the device's dynamic colours.
+ * The home-screen strip: one row of pills (the piggy bank, the month's FREE, the next bill, +)
+ * with no fill, only a thin outline in the theme's primary colour, so the wallpaper shows
+ * through. In Kvaesitso, turn Borderless on.
  */
 class TirelireWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(
@@ -84,28 +84,28 @@ class TirelireWidget : GlanceAppWidget() {
         val add = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_ADD))
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             if (width >= 230.dp) {
-                Pill(GlanceTheme.colors.secondaryContainer, open, GlanceModifier.width(52.dp)) {
+                Pill(open, GlanceModifier.width(52.dp)) {
                     Image(
                         ImageProvider(R.drawable.sym_savings_fill1), "Tirelire", GlanceModifier.size(22.dp),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
                     )
                 }
                 Gap()
             }
-            Pill(GlanceTheme.colors.secondaryContainer, open, GlanceModifier.defaultWeight()) {
-                Label(s.free, GlanceTheme.colors.onSecondaryContainer, bold = true)
+            Pill(open, GlanceModifier.defaultWeight()) {
+                Label(s.free, GlanceTheme.colors.onSurface, bold = true)
             }
             if (width >= 320.dp && s.bill != null) {
                 Gap()
-                Pill(GlanceTheme.colors.secondaryContainer, open, GlanceModifier.defaultWeight()) {
-                    Label(s.bill, GlanceTheme.colors.onSecondaryContainer)
+                Pill(open, GlanceModifier.defaultWeight()) {
+                    Label(s.bill, GlanceTheme.colors.onSurface)
                 }
             }
             Gap()
-            Pill(GlanceTheme.colors.primary, add, GlanceModifier.width(52.dp)) {
+            Pill(add, GlanceModifier.width(52.dp)) {
                 Image(
                     ImageProvider(R.drawable.sym_add), "Add purchase", GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
                 )
             }
         }
@@ -113,13 +113,14 @@ class TirelireWidget : GlanceAppWidget() {
 
     @Composable
     private fun Pill(
-        color: ColorProvider,
         action: androidx.glance.action.Action,
         modifier: GlanceModifier,
         content: @Composable () -> Unit,
     ) {
         Box(
-            modifier.fillMaxHeight().cornerRadius(24.dp).background(color).clickable(action).padding(horizontal = 14.dp),
+            modifier.fillMaxHeight().cornerRadius(24.dp)
+                .background(ImageProvider(R.drawable.pill_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.primary))
+                .clickable(action).padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) { content() }
     }

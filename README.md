@@ -20,7 +20,7 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
 - **Plan**: a year ahead month by month, the payslip model, the bill template and the
   vacations.
 - **Home screen**: a one-row widget strip (FREE, the next bill, +) in the device's colours,
-  made to sit in Kvaesitso with Borderless on and Background card off; and an "Add card
+  outlined with no fill, made to sit in Kvaesitso with Borderless on; and an "Add card
   purchase" shortcut on the icon.
 - Undo after every change. Files are written atomically, only when they change, and reloaded
   when Navette brings in an edit from the computer.
