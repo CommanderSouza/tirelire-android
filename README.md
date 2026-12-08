@@ -27,6 +27,8 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
 
 ## Setting it up
 
+0. Install it with [Obtainium](https://obtainium.imranr.dev) from
+   `https://codeberg.org/souzaricardo/tirelire-android`, or download the APK from the releases.
 1. Sync the desktop's data folder to the phone with Navette (by default Tirelire looks in
    `Cloud/Documents/Tirelire`).
 2. Open Tirelire and allow **All files access**, so it can read and write that folder.
@@ -38,7 +40,8 @@ mise exec -- gradle testDebugUnitTest assembleDebug
 ```
 
 `testdata/` comes from the desktop repo: the tests check that both apps compute the same
-months. The design is in [docs/PLAN.md](docs/PLAN.md).
+months. The design is in [docs/PLAN.md](docs/PLAN.md). `fish tools/release.fish` publishes the
+version in `app/build.gradle.kts` (signed with the key in `~/.secrets/`).
 
 ## License
 
