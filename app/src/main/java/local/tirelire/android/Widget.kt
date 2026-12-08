@@ -43,27 +43,26 @@ import local.tirelire.core.Data
 import local.tirelire.core.Ym
 
 /**
- * The home-screen strip: one row of pills (the piggy bank, the month's FREE in the primary colour, what goes out in
- * the tertiary colour, +)
+ * The home-screen strip: one row of pills (the piggy bank, the month, what comes in, in the primary colour,
+ * what goes out, in the tertiary colour, +)
  * with no fill, only a thin outline in the theme's outline colour, like Kvaesitso's own widgets, so the wallpaper shows
  * through. In Kvaesitso, turn Borderless on.
  */
 class TirelireWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(
-        setOf(DpSize(150.dp, 48.dp), DpSize(230.dp, 48.dp), DpSize(320.dp, 48.dp)),
+        setOf(DpSize(150.dp, 48.dp), DpSize(230.dp, 48.dp), DpSize(260.dp, 48.dp), DpSize(300.dp, 48.dp)),
     )
 
-    private class Summary(val free: String, val out: String?, val error: Boolean)
+    private class Summary(val month: String, val totalIn: String, val out: String)
 
     private fun summary(context: Context): Summary {
         Hub.init(context)
         val data = Hub.state.value.data ?: runCatching { Data.load(Hub.state.value.folder) }.getOrNull()
-            ?: return Summary("Tirelire", null, true)
+            ?: return Summary("?", "Tirelire", "")
         // The current month, or the next created one when it was skipped (tracking starts later).
         val ym = Ym.today().let { now -> if (now in data.months) now else data.months.keys.firstOrNull { it > now } ?: now }
         val t = Budget.totalsOf(data, ym)
-        val month = ym.long().substringBefore(' ')
-        return Summary("$month ${t.free.short()}", "Out ${t.totalOut.short()}", false)
+        return Summary(ym.long().substringBefore(' '), t.totalIn.short(), t.totalOut.short())
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -71,7 +70,7 @@ class TirelireWidget : GlanceAppWidget() {
             summary(context)
         } catch (e: Exception) {
             android.util.Log.w("Tirelire", "widget summary failed", e)
-            Summary("Tirelire", null, true)
+            Summary("?", "Tirelire", "")
         }
         provideContent { GlanceTheme { Strip(context, s) } }
     }
@@ -82,7 +81,7 @@ class TirelireWidget : GlanceAppWidget() {
         val open = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_MONTH))
         val add = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_ADD))
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            if (width >= 230.dp) {
+            if (width >= 300.dp) {
                 Pill(open, GlanceModifier.width(52.dp)) {
                     Image(
                         ImageProvider(R.drawable.sym_savings_fill1), "Tirelire", GlanceModifier.size(22.dp),
@@ -91,10 +90,14 @@ class TirelireWidget : GlanceAppWidget() {
                 }
                 Gap()
             }
-            Pill(open, GlanceModifier.defaultWeight()) {
-                Label(s.free, GlanceTheme.colors.primary, bold = true)
+            if (width >= 230.dp) {
+                Pill(open, GlanceModifier.width(56.dp)) { Label(s.month, GlanceTheme.colors.onSurface) }
+                Gap()
             }
-            if (width >= 320.dp && s.out != null) {
+            Pill(open, GlanceModifier.defaultWeight()) {
+                Label(s.totalIn, GlanceTheme.colors.primary, bold = true)
+            }
+            if (width >= 260.dp && s.out.isNotEmpty()) {
                 Gap()
                 Pill(open, GlanceModifier.defaultWeight()) {
                     Label(s.out, GlanceTheme.colors.tertiary, bold = true)
@@ -119,7 +122,7 @@ class TirelireWidget : GlanceAppWidget() {
         Box(
             modifier.fillMaxHeight().cornerRadius(24.dp)
                 .background(ImageProvider(R.drawable.pill_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.outline))
-                .clickable(action).padding(horizontal = 14.dp),
+                .clickable(action).padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) { content() }
     }

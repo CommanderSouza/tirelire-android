@@ -19,7 +19,7 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
   monthly, prepaid, owed by) and the month's spending.
 - **Plan**: a year ahead month by month, the payslip model, the bill template and the
   vacations.
-- **Home screen**: a one-row widget strip (the month's FREE, what goes out, +) in the device's colours,
+- **Home screen**: a one-row widget strip (the month, what comes in and what goes out in two colours, +) in the device's colours,
   outlined with no fill, made to sit in Kvaesitso with Borderless on; and an "Add card
   purchase" shortcut on the icon.
 - Undo after every change. Files are written atomically, only when they change, and reloaded
