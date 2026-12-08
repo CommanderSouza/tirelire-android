@@ -340,6 +340,8 @@ private fun AddSheet(data: Data, startYm: Ym, presetCard: String?, close: () -> 
     var amount by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var owed by remember { mutableStateOf("") }
+    // Someone not in the chips yet: an empty Person field to type the name into.
+    var someoneElse by remember { mutableStateOf(false) }
     var share by remember { mutableStateOf("") }
     var due by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -397,15 +399,20 @@ private fun AddSheet(data: Data, startYm: Ym, presetCard: String?, close: () -> 
                         if (data.cards.any { it.name == s.card }) card = s.card
                         if (amount.isBlank()) amount = s.amount.field()
                         owed = s.owedBy
+                        someoneElse = false
                         share = s.share.pctField()
                     }, { Text(s.name + (s.amount?.let { " · ${it.short()}" } ?: "")) })
                 }
                 Text("Owed by", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
                 Row(Modifier.horizontalScrollRow(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(owed.isBlank(), { owed = ""; share = "" }, { Text("Me") })
-                    for (p in people) FilterChip(owed == p, { owed = p }, { Text(p) }, leadingIcon = { Sym(R.drawable.sym_person, null) })
+                    FilterChip(owed.isBlank() && !someoneElse, { owed = ""; share = ""; someoneElse = false }, { Text("Me") })
+                    for (p in people) FilterChip(owed == p && !someoneElse, { owed = p; someoneElse = false }, { Text(p) }, leadingIcon = { Sym(R.drawable.sym_person, null) })
+                    if (people.isNotEmpty()) FilterChip(
+                        someoneElse, { someoneElse = true; owed = ""; share = "" }, { Text("Someone else") },
+                        leadingIcon = { Sym(R.drawable.sym_add, null) },
+                    )
                 }
-                if (owed.isNotBlank() || people.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (owed.isNotBlank() || someoneElse || people.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(owed, { owed = it }, Modifier.weight(2f), label = { Text("Person") }, singleLine = true)
                     OutlinedTextField(
                         share, { share = it }, Modifier.weight(1f), label = { Text("Share %") }, placeholder = { Text("100") }, singleLine = true,
