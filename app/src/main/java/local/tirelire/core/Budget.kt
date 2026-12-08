@@ -90,8 +90,20 @@ object Budget {
         return out
     }
 
-    /** Totals of one month; `allTotals` gives the carried amount. */
-    fun totalsOf(data: Data, ym: Ym): Totals = allTotals(data)[ym] ?: Totals()
+    /** Totals of one month: created, or planned as the overview plans it. */
+    fun totalsOf(data: Data, ym: Ym): Totals = overview(data, ym, 1)[0].totals
+
+    /** Something still to pay in a month, for the widget and the month header. */
+    data class Due(val name: String, val amount: Money, val day: Int?)
+
+    /** Unpaid bills, one-offs and card bills of `ym`, by due day (overdue first, undated last). */
+    fun stillToPay(data: Data, ym: Ym): List<Due> {
+        val entries = data.months[ym] ?: newMonth(data)
+        val items = entries.filter { (it.kind == EntryKind.Bill || it.kind == EntryKind.OneOff) && !it.paid && (it.amount ?: Money.ZERO) != Money.ZERO }
+            .map { Due(it.name, it.amount ?: Money.ZERO, it.due) } +
+            cardBills(data, ym, entries).filter { !it.paid && it.total != Money.ZERO }.map { Due(it.card, it.total, it.due) }
+        return items.sortedWith(compareBy({ it.day == null }, { it.day ?: 0 }))
+    }
 
     fun totals(data: Data, ym: Ym, entries: List<Entry>, carried: Money): Totals {
         val bonuses = entries.filter { it.kind == EntryKind.Bonus }.map { it.name to (it.amount ?: Money.ZERO) }

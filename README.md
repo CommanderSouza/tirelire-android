@@ -6,8 +6,48 @@ the 13º, one view per month, credit cards with instalments and subscriptions, a
 people pay back. Both apps share one folder of plain CSV files, kept in sync by
 [Navette](https://git.disroot.org/souzaricardo/navette-android).
 
-Not started yet: the design and milestones are in [docs/PLAN.md](docs/PLAN.md).
+## Features
+
+- **Month**: what is left (FREE), what came in and went out, and what is still to pay, with
+  the payslip worked out as the desktop does it (INSS, IRRF with dependants, vacations,
+  bonuses, the 13º). Tick bills, card bills, pay and repayments as they happen; tap a line for
+  its breakdown or to edit it. Months not created yet show as a plan.
+- **Add**: a purchase in a few taps: card, amount, name, and who owes it back. It remembers
+  the last card and the people, and suggests past purchases as you type. Bills, one-offs,
+  income, "maybe" purchases and bonuses (at their gross value) from the same sheet.
+- **Cards**: each card's bill for the month, its instalments and subscriptions (3/12,
+  monthly, prepaid, owed by) and the month's spending.
+- **Plan**: a year ahead month by month, the payslip model, the bill template and the
+  vacations.
+- **Home screen**: a one-row widget strip (FREE, the next bill, +) in the device's colours,
+  made to sit in Kvaesitso with Borderless on and Background card off; and an "Add card
+  purchase" shortcut on the icon.
+- Undo after every change. Files are written atomically, only when they change, and reloaded
+  when Navette brings in an edit from the computer.
+
+## Setting it up
+
+1. Sync the desktop's data folder to the phone with Navette (by default Tirelire looks in
+   `Cloud/Documents/Tirelire`).
+2. Open Tirelire and allow **All files access**, so it can read and write that folder.
+
+## Build
+
+```
+mise exec -- gradle testDebugUnitTest assembleDebug
+```
+
+`testdata/` comes from the desktop repo: the tests check that both apps compute the same
+months. The design is in [docs/PLAN.md](docs/PLAN.md).
 
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+## Credits
+
+Thanks to these open source projects:
+
+- [Jetpack Compose, Material 3 and Glance](https://developer.android.com/jetpack/androidx) (Apache-2.0): the interface and the widget.
+- [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0): the icons.
+- [Kotlin coroutines](https://github.com/Kotlin/kotlinx.coroutines) (Apache-2.0): background work.
