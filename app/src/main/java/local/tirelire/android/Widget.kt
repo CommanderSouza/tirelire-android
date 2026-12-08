@@ -44,7 +44,7 @@ import local.tirelire.core.Ym
 
 /**
  * The home-screen strip: one row of pills (the piggy bank, the month's FREE, the next bill, +)
- * with no fill, only a thin outline in the theme's primary colour, so the wallpaper shows
+ * with no fill, only a thin outline in the theme's outline colour, like Kvaesitso's own widgets, so the wallpaper shows
  * through. In Kvaesitso, turn Borderless on.
  */
 class TirelireWidget : GlanceAppWidget() {
@@ -58,11 +58,12 @@ class TirelireWidget : GlanceAppWidget() {
         Hub.init(context)
         val data = Hub.state.value.data ?: runCatching { Data.load(Hub.state.value.folder) }.getOrNull()
             ?: return Summary("Tirelire", null, true)
-        val ym = Ym.today()
+        // The current month, or the next created one when it was skipped (tracking starts later).
+        val ym = Ym.today().let { now -> if (now in data.months) now else data.months.keys.firstOrNull { it > now } ?: now }
         val due = Budget.stillToPay(data, ym).firstOrNull()
         return Summary(
             Budget.totalsOf(data, ym).free.short(),
-            due?.let { listOfNotNull(it.name, it.day?.toString(), it.amount.short().removePrefix("R$ ")).joinToString(" · ") },
+            due?.let { "${it.name} ${it.amount.short()}" + (it.day?.let { d -> " · ${ordinal(d)}" } ?: "") },
             false,
         )
     }
@@ -87,7 +88,7 @@ class TirelireWidget : GlanceAppWidget() {
                 Pill(open, GlanceModifier.width(52.dp)) {
                     Image(
                         ImageProvider(R.drawable.sym_savings_fill1), "Tirelire", GlanceModifier.size(22.dp),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
                     )
                 }
                 Gap()
@@ -105,7 +106,7 @@ class TirelireWidget : GlanceAppWidget() {
             Pill(add, GlanceModifier.width(52.dp)) {
                 Image(
                     ImageProvider(R.drawable.sym_add), "Add purchase", GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
                 )
             }
         }
@@ -119,7 +120,7 @@ class TirelireWidget : GlanceAppWidget() {
     ) {
         Box(
             modifier.fillMaxHeight().cornerRadius(24.dp)
-                .background(ImageProvider(R.drawable.pill_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.primary))
+                .background(ImageProvider(R.drawable.pill_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.outline))
                 .clickable(action).padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) { content() }
@@ -135,6 +136,14 @@ class TirelireWidget : GlanceAppWidget() {
             style = TextStyle(color = color, fontSize = 15.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium),
         )
     }
+}
+
+private fun ordinal(d: Int) = "$d" + when {
+    d % 100 in 11..13 -> "th"
+    d % 10 == 1 -> "st"
+    d % 10 == 2 -> "nd"
+    d % 10 == 3 -> "rd"
+    else -> "th"
 }
 
 class WidgetReceiver : GlanceAppWidgetReceiver() {
