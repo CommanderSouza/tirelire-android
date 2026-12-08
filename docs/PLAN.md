@@ -58,7 +58,7 @@ The desktop is where the month gets planned. The phone is for what happens away 
 
 A bottom bar with four destinations; the month opens first.
 
-- **Month** (default: the current month; swipe or arrows for others). A large FREE figure with
+- **Month** (default: the current month; swipe or arrows for others, a today button back). A large FREE figure with
   In, Out and "Still to pay" under it, then the sections as on the desktop: Income (payroll
   lines, bonuses, repayments), Bills (with the card bills), One-off payments, Maybe. Each line
   has a checkbox for paid or received and its due day. Tapping a line opens its details: the

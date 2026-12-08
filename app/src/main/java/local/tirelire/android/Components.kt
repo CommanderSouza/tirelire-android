@@ -76,17 +76,21 @@ fun Sym(@DrawableRes id: Int, description: String? = null, modifier: Modifier = 
     )
 }
 
-/** ‹ January 2027 › with the current month on a tap of the title. */
+/**
+ * ‹ January 2027 ›. Away from the current month a today button shows beside the title, and a
+ * tap of the title goes back too.
+ */
 @Composable
 fun MonthSwitcher(ym: Ym, onChange: (Ym) -> Unit, modifier: Modifier = Modifier) {
+    val today = Ym.today()
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton({ onChange(ym.prev()) }) { Sym(R.drawable.sym_chevron_left, "Previous month") }
-        Text(
-            ym.full(),
-            Modifier.weight(1f).clickable { onChange(Ym.today()) },
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(ym.full(), Modifier.clickable { onChange(today) }, style = MaterialTheme.typography.titleLarge)
+            if (ym != today) {
+                IconButton({ onChange(today) }) { Sym(R.drawable.sym_today, "Current month", tint = MaterialTheme.colorScheme.primary) }
+            }
+        }
         IconButton({ onChange(ym.next()) }) { Sym(R.drawable.sym_chevron_right, "Next month") }
     }
 }
