@@ -68,7 +68,12 @@ class TirelireWidget : GlanceAppWidget() {
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val s = summary(context)
+        val s = try {
+            summary(context)
+        } catch (e: Exception) {
+            android.util.Log.w("Tirelire", "widget summary failed", e)
+            Summary("Tirelire", null, true)
+        }
         provideContent { GlanceTheme { Strip(context, s) } }
     }
 
@@ -139,6 +144,12 @@ object Widget {
     private val scope = CoroutineScope(Dispatchers.Default)
 
     fun refresh(context: Context) {
-        scope.launch { runCatching { TirelireWidget().updateAll(context) } }
+        scope.launch {
+            try {
+                TirelireWidget().updateAll(context)
+            } catch (e: Exception) {
+                android.util.Log.w("Tirelire", "widget update failed", e)
+            }
+        }
     }
 }
