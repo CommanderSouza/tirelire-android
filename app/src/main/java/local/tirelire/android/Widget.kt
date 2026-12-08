@@ -43,7 +43,8 @@ import local.tirelire.core.Data
 import local.tirelire.core.Ym
 
 /**
- * The home-screen strip: one row of pills (the piggy bank, the month's FREE, the next bill, +)
+ * The home-screen strip: one row of pills (the piggy bank, the month's FREE in the primary colour, what goes out in
+ * the tertiary colour, +)
  * with no fill, only a thin outline in the theme's outline colour, like Kvaesitso's own widgets, so the wallpaper shows
  * through. In Kvaesitso, turn Borderless on.
  */
@@ -52,7 +53,7 @@ class TirelireWidget : GlanceAppWidget() {
         setOf(DpSize(150.dp, 48.dp), DpSize(230.dp, 48.dp), DpSize(320.dp, 48.dp)),
     )
 
-    private class Summary(val free: String, val bill: String?, val error: Boolean)
+    private class Summary(val free: String, val out: String?, val error: Boolean)
 
     private fun summary(context: Context): Summary {
         Hub.init(context)
@@ -60,12 +61,9 @@ class TirelireWidget : GlanceAppWidget() {
             ?: return Summary("Tirelire", null, true)
         // The current month, or the next created one when it was skipped (tracking starts later).
         val ym = Ym.today().let { now -> if (now in data.months) now else data.months.keys.firstOrNull { it > now } ?: now }
-        val due = Budget.stillToPay(data, ym).firstOrNull()
-        return Summary(
-            Budget.totalsOf(data, ym).free.short(),
-            due?.let { "${it.name} ${it.amount.short()}" + (it.day?.let { d -> " · ${ordinal(d)}" } ?: "") },
-            false,
-        )
+        val t = Budget.totalsOf(data, ym)
+        val month = ym.long().substringBefore(' ')
+        return Summary("$month ${t.free.short()}", "Out ${t.totalOut.short()}", false)
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -94,12 +92,12 @@ class TirelireWidget : GlanceAppWidget() {
                 Gap()
             }
             Pill(open, GlanceModifier.defaultWeight()) {
-                Label(s.free, GlanceTheme.colors.onSurface, bold = true)
+                Label(s.free, GlanceTheme.colors.primary, bold = true)
             }
-            if (width >= 320.dp && s.bill != null) {
+            if (width >= 320.dp && s.out != null) {
                 Gap()
                 Pill(open, GlanceModifier.defaultWeight()) {
-                    Label(s.bill, GlanceTheme.colors.onSurface)
+                    Label(s.out, GlanceTheme.colors.tertiary, bold = true)
                 }
             }
             Gap()
@@ -136,14 +134,6 @@ class TirelireWidget : GlanceAppWidget() {
             style = TextStyle(color = color, fontSize = 15.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium),
         )
     }
-}
-
-private fun ordinal(d: Int) = "$d" + when {
-    d % 100 in 11..13 -> "th"
-    d % 10 == 1 -> "st"
-    d % 10 == 2 -> "nd"
-    d % 10 == 3 -> "rd"
-    else -> "th"
 }
 
 class WidgetReceiver : GlanceAppWidgetReceiver() {
