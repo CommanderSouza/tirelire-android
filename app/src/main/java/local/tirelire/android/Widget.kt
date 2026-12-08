@@ -6,28 +6,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
+import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
@@ -40,102 +49,131 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import local.tirelire.core.Budget
 import local.tirelire.core.Data
+import local.tirelire.core.Money
+import local.tirelire.core.Totals
 import local.tirelire.core.Ym
 
 /**
- * The home-screen strip: one row of pills (the piggy bank, the month, what comes in, in the primary colour,
- * what goes out, in the tertiary colour, +)
- * with no fill, only a thin outline in the theme's outline colour, like Kvaesitso's own widgets, so the wallpaper shows
- * through. In Kvaesitso, turn Borderless on.
+ * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right, then
+ * the month's In and Out in thin outlined boxes and its FREE below them, bare. The arrows move between months, the
+ * month name goes back to the current one. No fill anywhere, so the wallpaper shows through (in Kvaesitso, turn
+ * Borderless on); the text takes the theme's accent colours.
  */
 class TirelireWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(
-        setOf(DpSize(150.dp, 48.dp), DpSize(230.dp, 48.dp), DpSize(260.dp, 48.dp), DpSize(300.dp, 48.dp)),
-    )
-
-    private class Summary(val month: String, val totalIn: String, val out: String)
-
-    private fun summary(context: Context): Summary {
-        Hub.init(context)
-        val data = Hub.state.value.data ?: runCatching { Data.load(Hub.state.value.folder) }.getOrNull()
-            ?: return Summary("?", "Tirelire", "")
-        // The current month, or the next created one when it was skipped (tracking starts later).
-        val ym = Ym.today().let { now -> if (now in data.months) now else data.months.keys.firstOrNull { it > now } ?: now }
-        val t = Budget.totalsOf(data, ym)
-        return Summary(ym.long().substringBefore(' '), t.totalIn.short(), t.totalOut.short())
-    }
+    override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 110.dp), DpSize(180.dp, 200.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val s = try {
-            summary(context)
-        } catch (e: Exception) {
-            android.util.Log.w("Tirelire", "widget summary failed", e)
-            Summary("?", "Tirelire", "")
-        }
-        provideContent { GlanceTheme { Strip(context, s) } }
+        provideContent { GlanceTheme { Card(context) } }
+    }
+
+    private fun totals(context: Context, ym: Ym): Totals? = try {
+        Hub.init(context)
+        val data = Hub.state.value.data ?: Data.load(Hub.state.value.folder)
+        if (ym in data.months) Budget.totalsOf(data, ym) else null
+    } catch (e: Exception) {
+        android.util.Log.w("Tirelire", "widget totals failed", e)
+        null
     }
 
     @Composable
-    private fun Strip(context: Context, s: Summary) {
-        val width = LocalSize.current.width
+    private fun Card(context: Context) {
+        val today = Ym.today()
+        val ym = currentState(MONTH)?.let { Ym.parse(it) } ?: today
+        val t = totals(context, ym)
+        val tall = androidx.glance.LocalSize.current.height >= 200.dp
         val open = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_MONTH))
         val add = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_ADD))
-        Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            if (width >= 300.dp) {
-                Pill(open, GlanceModifier.width(52.dp)) {
-                    Image(
-                        ImageProvider(R.drawable.sym_savings_fill1), "Tirelire", GlanceModifier.size(22.dp),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
-                    )
+        val c = GlanceTheme.colors
+        Column(GlanceModifier.fillMaxSize().padding(horizontal = 4.dp)) {
+            Row(GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(R.drawable.sym_chevron_left, "Previous month", c.primary, move(ym.prev()))
+                Box(
+                    GlanceModifier.defaultWeight().height(40.dp).cornerRadius(20.dp).clickable(move(today)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val name = ym.full().let { if (ym.year == today.year) it.substringBefore(' ') else it }
+                    Text(name, maxLines = 1, style = TextStyle(color = c.primary, fontSize = 16.sp, fontWeight = FontWeight.Medium))
                 }
-                Gap()
+                Icon(R.drawable.sym_chevron_right, "Next month", c.primary, move(ym.next()))
+                Spacer(GlanceModifier.width(8.dp))
+                Icon(R.drawable.sym_add, "Add purchase", c.primary, add)
+                Icon(R.drawable.sym_savings_fill1, "Open Tirelire", c.primary, open)
             }
-            if (width >= 230.dp) {
-                Pill(open, GlanceModifier.width(56.dp)) { Label(s.month, GlanceTheme.colors.onSurface) }
-                Gap()
-            }
-            Pill(open, GlanceModifier.defaultWeight()) {
-                Label(s.totalIn, GlanceTheme.colors.primary, bold = true)
-            }
-            if (width >= 260.dp && s.out.isNotEmpty()) {
-                Gap()
-                Pill(open, GlanceModifier.defaultWeight()) {
-                    Label(s.out, GlanceTheme.colors.tertiary, bold = true)
+            if (t == null) {
+                Box(GlanceModifier.fillMaxWidth().defaultWeight().clickable(open), contentAlignment = Alignment.Center) {
+                    Text("No budget for this month", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
+                return@Column
             }
-            Gap()
-            Pill(add, GlanceModifier.width(52.dp)) {
-                Image(
-                    ImageProvider(R.drawable.sym_add), "Add purchase", GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
-                )
-            }
+            Spacer(GlanceModifier.height(4.dp))
+            Section(
+                "In", t.totalIn, c.secondary, open, outlined = true,
+                if (tall) listOf("carried over" to t.carry, "payroll" to t.pay, "other income" to t.income, "paid back" to t.repayments)
+                else emptyList(),
+            )
+            Spacer(GlanceModifier.height(6.dp))
+            Section(
+                "Out", t.totalOut, c.tertiary, open, outlined = true,
+                if (tall) listOf("bills" to t.bills, "cards" to t.cards, "one-offs" to t.oneoffs) else emptyList(),
+            )
+            Spacer(GlanceModifier.height(2.dp))
+            Section("FREE", t.free, c.primary, open, outlined = false, emptyList())
+        }
+    }
+
+    /** A labelled total, with its parts under it when the widget is tall enough. */
+    @Composable
+    private fun Section(
+        label: String,
+        total: Money,
+        color: ColorProvider,
+        action: androidx.glance.action.Action,
+        outlined: Boolean,
+        parts: List<Pair<String, Money>>,
+    ) {
+        var modifier = GlanceModifier.fillMaxWidth().cornerRadius(16.dp)
+        if (outlined) {
+            modifier = modifier.background(ImageProvider(R.drawable.widget_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.outline))
+        }
+        Column(modifier.clickable(action).padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Line(label, total, color, 15.sp, bold = true)
+            for ((name, amount) in parts) Line("  $name", amount, GlanceTheme.colors.onSurfaceVariant, 13.sp, bold = false)
         }
     }
 
     @Composable
-    private fun Pill(
-        action: androidx.glance.action.Action,
-        modifier: GlanceModifier,
-        content: @Composable () -> Unit,
-    ) {
-        Box(
-            modifier.fillMaxHeight().cornerRadius(24.dp)
-                .background(ImageProvider(R.drawable.pill_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.outline))
-                .clickable(action).padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) { content() }
+    private fun Line(label: String, amount: Money, color: ColorProvider, size: androidx.compose.ui.unit.TextUnit, bold: Boolean) {
+        val style = TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, GlanceModifier.defaultWeight(), maxLines = 1, style = style)
+            Text(amount.toString(), maxLines = 1, style = style)
+        }
     }
 
     @Composable
-    private fun Gap() = Spacer(GlanceModifier.width(6.dp))
+    private fun Icon(res: Int, description: String, tint: ColorProvider, action: androidx.glance.action.Action) {
+        Box(GlanceModifier.size(36.dp).cornerRadius(18.dp).clickable(action), contentAlignment = Alignment.Center) {
+            Image(ImageProvider(res), description, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(tint))
+        }
+    }
 
-    @Composable
-    private fun Label(text: String, color: ColorProvider, bold: Boolean = false) {
-        Text(
-            text, maxLines = 1,
-            style = TextStyle(color = color, fontSize = 15.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium),
-        )
+    private fun move(ym: Ym) = actionRunCallback<MoveMonth>(actionParametersOf(TARGET to ym.toString()))
+
+    companion object {
+        /** The month the widget shows, `YYYY-MM`; unset means the current month. */
+        val MONTH = stringPreferencesKey("month")
+        val TARGET = ActionParameters.Key<String>("target")
+    }
+}
+
+/** An arrow or the month name: show another month in this widget only. */
+class MoveMonth : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val target = parameters[TirelireWidget.TARGET] ?: return
+        updateAppWidgetState(context, glanceId) { prefs: androidx.datastore.preferences.core.MutablePreferences ->
+            if (target == Ym.today().toString()) prefs.remove(TirelireWidget.MONTH) else prefs[TirelireWidget.MONTH] = target
+        }
+        TirelireWidget().update(context, glanceId)
     }
 }
 
