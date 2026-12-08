@@ -133,7 +133,7 @@ class TirelireWidget : GlanceAppWidget() {
         outlined: Boolean,
         parts: List<Pair<String, Money>>,
     ) {
-        var modifier = GlanceModifier.fillMaxWidth().cornerRadius(16.dp)
+        var modifier = GlanceModifier.fillMaxWidth().cornerRadius(12.dp)
         if (outlined) {
             modifier = modifier.background(ImageProvider(R.drawable.widget_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.outline))
         }
