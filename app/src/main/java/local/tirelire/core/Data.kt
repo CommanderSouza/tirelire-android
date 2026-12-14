@@ -99,7 +99,11 @@ data class Vacation(val start: Day, val days: Int, val sold: Int, val advance13:
 
 enum class EntryKind(val key: String) {
     Carry("carry"), Income("income"), Bill("bill"), OneOff("oneoff"), Maybe("maybe"), Spend("spend"),
-    CardBill("cardbill"), Repay("repay"), Bonus("bonus"), Received("received");
+    CardBill("cardbill"), Repay("repay"), Bonus("bonus"), Received("received"),
+    /** The month is closed; the amount is what went to savings. */
+    Close("close"),
+    /** A computed line written down when the month was closed; [Entry.of] says which. */
+    Frozen("frozen");
 
     companion object {
         fun parse(s: String) = entries.firstOrNull { it.key == s.trim() }
@@ -115,7 +119,12 @@ data class Entry(
     val card: String = "",
     val owedBy: String = "",
     val share: Double? = null,
+    /** For a frozen line, what it froze (`payroll`, `bonus`, `cardbill`, `repay`, `carry`); the `pay` column. */
+    val of: String = "",
 )
+
+/** Money put into savings by hand, or taken out (negative). Closing a month saves through its close line. */
+data class Saving(val month: Ym, val amount: Money, val note: String)
 
 data class Settings(val dependants: Int = 0)
 
@@ -136,6 +145,7 @@ data class Data(
     val months: SortedMap<Ym, List<Entry>> = TreeMap(),
     /** Each month's own copy of the payslip, taken when the month is created. */
     val pays: SortedMap<Ym, List<PayRow>> = TreeMap(),
+    val savings: List<Saving> = emptyList(),
 ) {
     fun withMonth(ym: Ym, entries: List<Entry>) = copy(months = TreeMap(months).apply { put(ym, entries) })
     fun withoutMonth(ym: Ym) = copy(
@@ -167,6 +177,7 @@ data class Data(
                 listOf("start", "days", "sold", "advance13"),
                 vacations.map { listOf(it.start.toString(), it.days.toString(), it.sold.toString(), it.advance13?.toFile() ?: "") },
             ),
+            "savings.csv" to writeCsv(listOf("month", "amount", "note"), savings.map { listOf(it.month.toString(), it.amount.toFile(), it.note) }),
         )
         for ((ym, entries) in months) {
             val payRows = (pays[ym] ?: emptyList()).map {
@@ -175,7 +186,7 @@ data class Data(
             val rows = entries.map {
                 listOf(
                     it.kind.key, it.name, it.amount?.toFile() ?: "", dayStr(it.due), if (it.paid) "yes" else "",
-                    it.card, it.owedBy, pctStr(it.share), "",
+                    it.card, it.owedBy, pctStr(it.share), it.of,
                 )
             }
             out += "$MONTHS_DIR/$ym.csv" to writeCsv(
@@ -269,6 +280,15 @@ data class Data(
                     )
                 })
             }
+            readTable(File(dir, "savings.csv"))?.let { t ->
+                data = data.copy(savings = t.rows.map { r ->
+                    Saving(
+                        Ym.parse(t.get(r, "month")) ?: throw DataError("savings.csv: bad month \"${t.get(r, "month")}\""),
+                        optMoney(t.get(r, "amount"), "savings.csv") ?: Money.ZERO,
+                        t.get(r, "note"),
+                    )
+                })
+            }
             val months = TreeMap<Ym, List<Entry>>()
             val pays = TreeMap<Ym, List<PayRow>>()
             File(dir, MONTHS_DIR).listFiles()?.forEach { f ->
@@ -283,8 +303,9 @@ data class Data(
                 }
                 if (pay.isNotEmpty()) pays[ym] = pay
                 months[ym] = t.rows.filter { t.get(it, "kind") != "pay" }.map { r ->
+                    val kind = EntryKind.parse(t.get(r, "kind")) ?: throw DataError("$what: unknown kind \"${t.get(r, "kind")}\"")
                     Entry(
-                        kind = EntryKind.parse(t.get(r, "kind")) ?: throw DataError("$what: unknown kind \"${t.get(r, "kind")}\""),
+                        kind = kind,
                         name = t.get(r, "name"),
                         amount = optMoney(t.get(r, "amount"), what),
                         due = optDay(t.get(r, "due")),
@@ -292,6 +313,7 @@ data class Data(
                         card = t.get(r, "card"),
                         owedBy = t.get(r, "owed_by"),
                         share = optPct(t.get(r, "share")),
+                        of = if (kind == EntryKind.Frozen) t.get(r, "pay") else "",
                     )
                 }
             }

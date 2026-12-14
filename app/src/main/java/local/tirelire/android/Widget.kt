@@ -53,11 +53,11 @@ import local.tirelire.core.Money
 import local.tirelire.core.Ym
 
 /**
- * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right, then
- * the month's In and Out in thin outlined boxes and its FREE below them, bare. The arrows move between months, the
- * month name goes back to the current one. No fill anywhere, so the wallpaper shows through (in Kvaesitso, turn
- * Borderless on). The top row is in the plain text colour, like Kvaesitso's calendar; In, Out and FREE take the
- * secondary, tertiary and primary accents.
+ * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right,
+ * then two tiles like a weather widget's hours: In and Out together on a neutral tile (surface variant), and FREE
+ * on a filled accent tile (primary container), like the current hour. No outlines and no fill behind the tiles, so
+ * the wallpaper shows through (in Kvaesitso, turn Borderless on). The arrows move between months, the month name
+ * goes back to the current one.
  */
 class TirelireWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 110.dp), DpSize(180.dp, 200.dp)))
@@ -108,39 +108,28 @@ class TirelireWidget : GlanceAppWidget() {
                 return@Column
             }
             Spacer(GlanceModifier.height(4.dp))
-            Section(
-                "In", t.totalIn, c.secondary, open, outlined = true,
-                if (tall) listOf("carried over" to t.carry, "payroll" to t.pay, "other income" to t.income, "paid back" to t.repayments)
-                else emptyList(),
-            )
+            Tile(c.surfaceVariant, open) {
+                Line("In", t.totalIn, c.onSurfaceVariant, 15.sp, bold = true)
+                if (tall) for ((name, amount) in listOf("carried over" to t.carry, "payroll" to t.pay, "other income" to t.income, "paid back" to t.repayments)) {
+                    Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
+                }
+                Spacer(GlanceModifier.height(4.dp))
+                Line("Out", t.totalOut, c.onSurfaceVariant, 15.sp, bold = true)
+                if (tall) for ((name, amount) in listOf("bills" to t.bills, "cards" to t.cards, "one-offs" to t.oneoffs)) {
+                    Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
+                }
+            }
             Spacer(GlanceModifier.height(6.dp))
-            Section(
-                "Out", t.totalOut, c.tertiary, open, outlined = true,
-                if (tall) listOf("bills" to t.bills, "cards" to t.cards, "one-offs" to t.oneoffs) else emptyList(),
-            )
-            Spacer(GlanceModifier.height(2.dp))
-            Section("FREE", t.free, c.primary, open, outlined = false, emptyList())
+            Tile(c.primaryContainer, open) { Line("FREE", t.free, c.onPrimaryContainer, 15.sp, bold = true) }
         }
     }
 
-    /** A labelled total, with its parts under it when the widget is tall enough. */
+    /** A rounded tile filled with [background]. */
     @Composable
-    private fun Section(
-        label: String,
-        total: Money,
-        color: ColorProvider,
-        action: androidx.glance.action.Action,
-        outlined: Boolean,
-        parts: List<Pair<String, Money>>,
-    ) {
-        var modifier = GlanceModifier.fillMaxWidth().cornerRadius(12.dp)
-        if (outlined) {
-            modifier = modifier.background(ImageProvider(R.drawable.widget_outline), colorFilter = ColorFilter.tint(GlanceTheme.colors.outline))
-        }
-        Column(modifier.clickable(action).padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Line(label, total, color, 15.sp, bold = true)
-            for ((name, amount) in parts) Line("  $name", amount, GlanceTheme.colors.onSurfaceVariant, 13.sp, bold = false)
-        }
+    private fun Tile(background: ColorProvider, action: androidx.glance.action.Action, content: @Composable () -> Unit) {
+        Column(
+            GlanceModifier.fillMaxWidth().cornerRadius(16.dp).background(background).clickable(action).padding(horizontal = 14.dp, vertical = 10.dp),
+        ) { content() }
     }
 
     @Composable

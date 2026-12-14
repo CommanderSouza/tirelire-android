@@ -21,7 +21,12 @@ data class Totals(
     val free: Money = Money.ZERO,
     val maybe: Money = Money.ZERO,
     val unpaid: Money = Money.ZERO,
-)
+    /** Closed months: what went to savings. */
+    val saved: Money? = null,
+) {
+    /** What the next month's automatic carry takes: FREE less what was saved. */
+    val left: Money get() = free - (saved ?: Money.ZERO)
+}
 
 data class OverviewRow(val ym: Ym, val planned: Boolean, val totals: Totals, val cardFixed: Money, val ending: List<String>)
 
@@ -34,8 +39,17 @@ object Budget {
         return Payroll.monthPay(payRows(data, ym), data.settings.dependants, ym, data.vacations, bonuses)
     }
 
+    /** What a closed month saved: non-null (maybe zero) when its close line exists. */
+    fun saved(entries: List<Entry>): Money? = entries.firstOrNull { it.kind == EntryKind.Close }?.let { it.amount ?: Money.ZERO }
+
+    fun isClosed(data: Data, ym: Ym) = data.months[ym]?.let { saved(it) } != null
+
+    /** The frozen lines of one sort (`payroll`, `bonus`, `cardbill`, `repay`, `carry`). */
+    private fun frozen(entries: List<Entry>, of: String) = entries.filter { it.kind == EntryKind.Frozen && it.of == of }
+
     fun payLines(data: Data, ym: Ym, pay: MonthPay): List<PayLine> {
         val entries = data.months[ym] ?: emptyList()
+        if (saved(entries) != null) return frozen(entries, "payroll").map { PayLine(it.name, it.amount ?: Money.ZERO, it.due, it.paid) }
         fun received(label: String) = entries.any { it.kind == EntryKind.Received && it.name == label && it.paid }
         val out = mutableListOf<PayLine>()
         fun push(label: String, amount: Money, due: Int?) {
@@ -53,16 +67,41 @@ object Budget {
         return out
     }
 
-    fun cardBills(data: Data, ym: Ym, entries: List<Entry>): List<CardBill> = data.cards.map { c ->
-        val fixed = data.fixed.filter { it.card == c.name && !it.prepaid && it.active(ym) }.sumMoney { it.amount }
-        val spending = entries.filter { it.kind == EntryKind.Spend && it.card == c.name }.sumMoney { it.amount ?: Money.ZERO }
-        val paid = entries.any { it.kind == EntryKind.CardBill && it.name == c.name && it.paid }
-        CardBill(c.name, fixed, spending, fixed + spending, c.due, paid)
+    /** The net of each bonus line of month [ym], in the order of its bonus lines. */
+    fun bonusNets(data: Data, ym: Ym): List<Money> {
+        val entries = data.months[ym] ?: emptyList()
+        if (saved(entries) != null) return frozen(entries, "bonus").map { it.amount ?: Money.ZERO }
+        return monthPay(data, ym).bonuses.map { it.net }
+    }
+
+    /** Card bills; a closed month keeps the totals it had when it was closed. */
+    fun cardBills(data: Data, ym: Ym, entries: List<Entry>): List<CardBill> {
+        fun spendingOf(card: String) = entries.filter { it.kind == EntryKind.Spend && it.card == card }.sumMoney { it.amount ?: Money.ZERO }
+        if (saved(entries) != null) return frozen(entries, "cardbill").map {
+            val total = it.amount ?: Money.ZERO
+            val spending = spendingOf(it.name)
+            CardBill(it.name, total - spending, spending, total, it.due, it.paid)
+        }
+        return data.cards.map { c ->
+            val fixed = data.fixed.filter { it.card == c.name && !it.prepaid && it.active(ym) }.sumMoney { it.amount }
+            val spending = spendingOf(c.name)
+            val paid = entries.any { it.kind == EntryKind.CardBill && it.name == c.name && it.paid }
+            CardBill(c.name, fixed, spending, fixed + spending, c.due, paid)
+        }
     }
 
     private fun shareOf(amount: Money, share: Double?) = amount.timesRound((share ?: 100.0) / 100.0)
 
+    /** What people owe back; a closed month keeps the amounts it had when it was closed. */
     fun repayments(data: Data, ym: Ym, entries: List<Entry>): List<Repayment> {
+        val live = liveRepayments(data, ym, entries)
+        if (saved(entries) == null) return live
+        return frozen(entries, "repay").map { e ->
+            Repayment(e.name, e.amount ?: Money.ZERO, e.paid, live.firstOrNull { it.person == e.name }?.items ?: emptyList())
+        }
+    }
+
+    private fun liveRepayments(data: Data, ym: Ym, entries: List<Entry>): List<Repayment> {
         val by = sortedMapOf<String, MutableList<Pair<String, Money>>>()
         for (f in data.fixed.filter { it.owedBy.isNotEmpty() }) {
             val n = f.instalment(ym) ?: continue
@@ -77,14 +116,14 @@ object Budget {
         }
     }
 
-    /** Totals of every created month. A carry without an amount takes the previous month's FREE. */
+    /** Totals of every created month. A carry without an amount takes the previous month's FREE, less what it saved. */
     fun allTotals(data: Data): Map<Ym, Totals> {
         val out = linkedMapOf<Ym, Totals>()
         var prev: Pair<Ym, Money>? = null
         for ((ym, entries) in data.months) {
             val carried = prev?.takeIf { it.first.next() == ym }?.second ?: Money.ZERO
             val t = totals(data, ym, entries, carried)
-            prev = ym to t.free
+            prev = ym to t.left
             out[ym] = t
         }
         return out
@@ -94,11 +133,16 @@ object Budget {
     fun totalsOf(data: Data, ym: Ym): Totals = overview(data, ym, 1)[0].totals
 
     fun totals(data: Data, ym: Ym, entries: List<Entry>, carried: Money): Totals {
-        val bonuses = entries.filter { it.kind == EntryKind.Bonus }.map { it.name to (it.amount ?: Money.ZERO) }
-        val pay = Payroll.monthPay(payRows(data, ym), data.settings.dependants, ym, data.vacations, bonuses).total()
+        val saved = saved(entries)
+        fun frozenSum(of: String) = frozen(entries, of).sumMoney { it.amount ?: Money.ZERO }
+        val pay = if (saved != null) frozenSum("payroll") + frozenSum("bonus") else {
+            val bonuses = entries.filter { it.kind == EntryKind.Bonus }.map { it.name to (it.amount ?: Money.ZERO) }
+            Payroll.monthPay(payRows(data, ym), data.settings.dependants, ym, data.vacations, bonuses).total()
+        }
         fun sum(k: EntryKind) = entries.filter { it.kind == k }.sumMoney { it.amount ?: Money.ZERO }
         fun unpaidOf(k: EntryKind) = entries.filter { it.kind == k && !it.paid }.sumMoney { it.amount ?: Money.ZERO }
-        val carry = entries.firstOrNull { it.kind == EntryKind.Carry }?.let { it.amount ?: carried } ?: Money.ZERO
+        val carry = if (saved != null) frozenSum("carry")
+        else entries.firstOrNull { it.kind == EntryKind.Carry }?.let { it.amount ?: carried } ?: Money.ZERO
         val cards = cardBills(data, ym, entries)
         val cardTotal = cards.sumMoney { it.total }
         val cardUnpaid = cards.filter { !it.paid }.sumMoney { it.total }
@@ -110,7 +154,7 @@ object Budget {
         val totalOut = bills + oneoffs + cardTotal
         return Totals(
             carry, pay, income, repay, totalIn, bills, oneoffs, cardTotal, totalOut, totalIn - totalOut, sum(EntryKind.Maybe),
-            unpaidOf(EntryKind.Bill) + unpaidOf(EntryKind.OneOff) + cardUnpaid,
+            unpaidOf(EntryKind.Bill) + unpaidOf(EntryKind.OneOff) + cardUnpaid, saved,
         )
     }
 
@@ -120,13 +164,13 @@ object Budget {
 
     fun overview(data: Data, from: Ym, count: Int): List<OverviewRow> {
         val created = allTotals(data)
-        var prevFree = created[from.prev()]?.free
+        var prevFree = created[from.prev()]?.left
         return (0 until count).map { i ->
             val ym = from.plus(i.toLong())
             val made = created[ym]
             val planned = made == null || ym !in data.months
             val totals = if (!planned) made!! else totals(data, ym, newMonth(data), prevFree ?: Money.ZERO)
-            prevFree = totals.free
+            prevFree = totals.left
             OverviewRow(
                 ym, planned, totals,
                 data.fixed.filter { !it.prepaid && it.active(ym) }.sumMoney { it.amount },
@@ -140,6 +184,37 @@ object Budget {
     /** Create month `ym` from the payslip and the bill template, if it does not exist. */
     fun createMonth(data: Data, ym: Ym): Data =
         if (ym in data.months) data else data.withMonth(ym, newMonth(data)).withPays(ym, data.payslip)
+
+    /**
+     * Close month [ym]: write down its computed lines (payroll, bonus nets, card bills,
+     * repayments, the carry) so later rule changes leave it alone, and put [saved] into savings.
+     */
+    fun close(data: Data, ym: Ym, saved: Money): Data {
+        val entries = data.months[ym] ?: return data
+        if (saved(entries) != null) return data
+        val t = allTotals(data)[ym] ?: Totals()
+        val pay = monthPay(data, ym)
+        fun line(of: String, name: String, amount: Money, due: Int?, paid: Boolean) =
+            Entry(EntryKind.Frozen, name, amount, due, paid, of = of)
+        val add = mutableListOf(line("carry", "Carried over", t.carry, null, false))
+        for (l in payLines(data, ym, pay)) add += line("payroll", l.label, l.amount, l.due, l.received)
+        val bonusPaid = entries.filter { it.kind == EntryKind.Bonus }.map { it.paid }
+        pay.bonuses.forEachIndexed { i, b -> add += line("bonus", b.name, b.net, 30, bonusPaid.getOrElse(i) { false }) }
+        for (c in cardBills(data, ym, entries)) if (c.total != Money.ZERO) add += line("cardbill", c.card, c.total, c.due, c.paid)
+        for (r in repayments(data, ym, entries)) add += line("repay", r.person, r.amount, null, r.received)
+        add += Entry(EntryKind.Close, "Closed", saved)
+        return data.withMonth(ym, entries + add)
+    }
+
+    /** Reopen a closed month: its figures follow the rules again and its savings go back. */
+    fun reopen(data: Data, ym: Ym): Data {
+        val es = data.months[ym] ?: return data
+        return data.withMonth(ym, es.filter { it.kind != EntryKind.Close && it.kind != EntryKind.Frozen })
+    }
+
+    /** Savings: what closed months saved plus the movements made by hand. */
+    fun savingsBalance(data: Data): Money =
+        data.months.values.mapNotNull { saved(it) }.sumMoney { it } + data.savings.sumMoney { it.amount }
 
     /** Mark a computed line (card bill, repayment, payroll line) paid or not. */
     fun toggleMarker(data: Data, ym: Ym, kind: EntryKind, name: String): Data {

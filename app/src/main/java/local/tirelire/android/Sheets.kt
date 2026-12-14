@@ -70,6 +70,8 @@ sealed interface Sheet {
     data class Vacation(val index: Int?) : Sheet
     data object Settings : Sheet
     data object Folder : Sheet
+    data class Close(val ym: Ym) : Sheet
+    data class Saving(val index: Int?) : Sheet
 }
 
 private val KindNames = mapOf(
@@ -172,6 +174,46 @@ fun SheetHost(data: Data, sheet: Sheet, close: () -> Unit, open: (Sheet) -> Unit
                 val adv = if (a.isEmpty()) null else Amount.parse(a) ?: return@FormSheet "13º: an amount or a percentage"
                 val vac = Vacation(Day.parse(v["start"]!!)!!, days, sold, adv)
                 act("Saved") { it.copy(vacations = it.vacations.put(sheet.index, vac)) }
+                null
+            }
+        }
+        is Sheet.Close -> {
+            val free = Budget.totalsOf(data, sheet.ym).free
+            val most = if (free > Money.ZERO) free else Money.ZERO
+            FormSheet(
+                "Close ${sheet.ym.long()}",
+                listOf(Field("saved", "To savings (FREE is $free; the rest carries over)", Kind.OptionalMoney, "")),
+                close,
+                extra = {
+                    Text(
+                        "A closed month keeps its figures when the payslip, taxes or cards change later, and can't be edited until you reopen it.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            ) { v ->
+                val saved = v["saved"]!!.money() ?: Money.ZERO
+                if (saved < Money.ZERO) return@FormSheet "To savings: not below zero"
+                if (saved > most) return@FormSheet "To savings: at most $most"
+                act("Closed ${sheet.ym.long()}: $saved to savings") { Budget.close(it, sheet.ym, saved) }
+                null
+            }
+        }
+        is Sheet.Saving -> {
+            val x = sheet.index?.let { data.savings.getOrNull(it) }
+            FormSheet(
+                if (x == null) "Savings" else "Savings movement",
+                listOf(
+                    Field("way", "Put in or take out", Kind.Choice(listOf("Put in", "Take out")), if (x != null && x.amount < Money.ZERO) "Take out" else "Put in"),
+                    Field("amount", "Amount", Kind.Money, (if (x != null && x.amount < Money.ZERO) -x.amount else x?.amount).field()),
+                    Field("month", "Month", Kind.Month, (x?.month ?: Ym.today()).toString(), required = true, hint = "YYYY-MM"),
+                    Field("note", "Note", Kind.Text, x?.note ?: ""),
+                ),
+                close,
+                onDelete = sheet.index?.let { i -> { act("Deleted") { it.copy(savings = it.savings.without(i)) }; close() } },
+            ) { v ->
+                val amount = v["amount"]!!.money()!!.let { if (v["way"] == "Take out") -it else it }
+                val s = local.tirelire.core.Saving(Ym.parse(v["month"]!!)!!, amount, v["note"]!!.trim())
+                act("Saved") { it.copy(savings = it.savings.put(sheet.index, s)) }
                 null
             }
         }
@@ -355,6 +397,7 @@ private fun AddSheet(data: Data, startYm: Ym, presetCard: String?, close: () -> 
             money == null -> "Amount: needed"
             name.isBlank() -> "Name: needed"
             kind == AddKind.Purchase && card.isEmpty() -> "Card: add one on the Cards tab"
+            Budget.isClosed(data, ym) -> "${ym.long()} is closed: reopen it on the Month tab first"
             else -> null
         }
         if (problem != null) return

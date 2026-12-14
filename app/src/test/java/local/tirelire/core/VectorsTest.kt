@@ -22,7 +22,7 @@ class VectorsTest {
                 listOf(
                     "month", "planned", "carry", "pay", "income", "repayments", "in", "bills", "oneoffs", "cards", "out", "free",
                     "maybe", "unpaid", "card_fixed", "ending", "salary_worked", "inss", "irrf", "advance", "end", "bonuses",
-                    "receipts", "thirteenth", "lines", "card_bills", "repaid",
+                    "receipts", "thirteenth", "lines", "card_bills", "repaid", "saved", "savings",
                 ),
             ),
         )
@@ -54,11 +54,11 @@ class VectorsTest {
                         m(t.totalIn), m(t.bills), m(t.oneoffs), m(t.cards), m(t.totalOut), m(t.free), m(t.maybe), m(t.unpaid),
                         m(row.cardFixed), row.ending.joinToString("; "), m(pay.salaryWorked),
                         "${m(pay.inssTotal)}/${m(pay.inssSalary)}/${m(pay.inssVacation)}", m(pay.irrf), m(pay.advance), m(pay.end),
-                        pay.bonuses.joinToString("; ") { "${it.name}=${m(it.net)}" },
+                        Budget.bonusNets(data, row.ym).joinToString("; ") { m(it) },
                         pay.receipts.joinToString("; ") {
                             "${m(it.gross)}/${m(it.inss)}/${m(it.irrf)}/${m(it.abono)}/${m(it.net)}/${m(it.advance13)}"
                         },
-                        thirteenth, lines, bills, repaid,
+                        thirteenth, lines, bills, repaid, t.saved?.let { m(it) } ?: "", m(Budget.savingsBalance(data)),
                     ),
                     emptyList(),
                 ),
@@ -96,5 +96,17 @@ class VectorsTest {
         } finally {
             tmp.deleteRecursively()
         }
+    }
+
+    @Test
+    fun closingAgainWritesWhatTheTerminalAppWrote() {
+        val data = Data.load(dir)
+        val ym = Ym(2026, 7)
+        val written = data.months.getValue(ym)
+        val again = Budget.close(Budget.reopen(data, ym), ym, Money.parse("500.00")!!).months.getValue(ym)
+        // The test data's frozen Salary was edited by hand, to show that the frozen figure wins.
+        fun Entry.unedited() = if (kind == EntryKind.Frozen && name == "Salary") copy(amount = null) else this
+        assertEquals(written.map { it.unedited() }, again.map { it.unedited() })
+        assertEquals(Money.parse("500.00"), Budget.savingsBalance(data) - Money.parse("-120.50")!!)
     }
 }
