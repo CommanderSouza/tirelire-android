@@ -3,6 +3,7 @@ package local.tirelire.android
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,8 +55,9 @@ import local.tirelire.core.Ym
 
 /**
  * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right,
- * then two tiles like a weather widget's hours: In and Out together on a neutral tile (surface variant), and FREE
- * on a filled accent tile (primary container), like the current hour. No outlines and no fill behind the tiles, so
+ * then two tiles like Kvaesitso's weather hours: In and Out together on a surface-container tile, and FREE on a
+ * primary tile, like the current hour. Glance cannot read the launcher's theme, so dark mode uses the two colours
+ * Ricardo's Kvaesitso theme sets (primary #97cbff, surfaceContainer #1f2020) and light mode the system's. No outlines and no fill behind the tiles, so
  * the wallpaper shows through (in Kvaesitso, turn Borderless on). The arrows move between months, the month name
  * goes back to the current one.
  */
@@ -108,19 +110,25 @@ class TirelireWidget : GlanceAppWidget() {
                 return@Column
             }
             Spacer(GlanceModifier.height(4.dp))
-            Tile(c.surfaceVariant, open) {
-                Line("In", t.totalIn, c.onSurfaceVariant, 15.sp, bold = true)
+            val tile = androidx.glance.color.ColorProvider(
+                day = Color(context.getColor(android.R.color.system_surface_container_light)), night = Color(0xFF1F2020),
+            )
+            val accent = androidx.glance.color.ColorProvider(
+                day = Color(context.getColor(android.R.color.system_primary_light)), night = Color(0xFF97CBFF),
+            )
+            Tile(tile, open) {
+                Line("In", t.totalIn, c.onSurface, 15.sp, bold = true)
                 if (tall) for ((name, amount) in listOf("carried over" to t.carry, "payroll" to t.pay, "other income" to t.income, "paid back" to t.repayments)) {
                     Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
                 }
                 Spacer(GlanceModifier.height(4.dp))
-                Line("Out", t.totalOut, c.onSurfaceVariant, 15.sp, bold = true)
+                Line("Out", t.totalOut, c.onSurface, 15.sp, bold = true)
                 if (tall) for ((name, amount) in listOf("bills" to t.bills, "cards" to t.cards, "one-offs" to t.oneoffs)) {
                     Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
                 }
             }
             Spacer(GlanceModifier.height(6.dp))
-            Tile(c.primaryContainer, open) { Line("FREE", t.free, c.onPrimaryContainer, 15.sp, bold = true) }
+            Tile(accent, open) { Line("FREE", t.free, c.onPrimary, 15.sp, bold = true) }
         }
     }
 
