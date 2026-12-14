@@ -117,18 +117,18 @@ class TirelireWidget : GlanceAppWidget() {
                 day = Color(context.getColor(android.R.color.system_primary_light)), night = Color(0xFF97CBFF),
             )
             Tile(tile, open) {
-                Line("In", t.totalIn, c.onSurface, 15.sp, bold = true)
+                Line("In", t.totalIn, c.onSurface, 15.sp, bold = false)
                 if (tall) for ((name, amount) in listOf("carried over" to t.carry, "payroll" to t.pay, "other income" to t.income, "paid back" to t.repayments)) {
                     Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
                 }
                 Spacer(GlanceModifier.height(4.dp))
-                Line("Out", t.totalOut, c.onSurface, 15.sp, bold = true)
+                Line("Out", t.totalOut, c.onSurface, 15.sp, bold = false)
                 if (tall) for ((name, amount) in listOf("bills" to t.bills, "cards" to t.cards, "one-offs" to t.oneoffs)) {
                     Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
                 }
             }
             Spacer(GlanceModifier.height(6.dp))
-            Tile(accent, open) { Line("FREE", t.free, c.onPrimary, 15.sp, bold = true) }
+            Tile(accent, open) { Line("Free", t.free, c.onPrimary, 15.sp, bold = true) }
         }
     }
 

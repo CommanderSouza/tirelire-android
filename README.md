@@ -17,11 +17,14 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
   income, "maybe" purchases and bonuses (at their gross value) from the same sheet.
 - **Cards**: each card's bill for the month, its instalments and subscriptions (3/12,
   monthly, prepaid, owed by) and the month's spending.
-- **Plan**: a year ahead month by month, the payslip model, the bill template and the
+- **Plan**: savings, a year ahead month by month, the payslip model, the bill template and the
   vacations.
-- **Home screen**: a month widget (arrows between months, +, and the month's In, Out and FREE, with their parts when tall) in the device's colours,
-  outlined with no fill, made to sit in Kvaesitso with Borderless on; and an "Add card
-  purchase" shortcut on the icon.
+- **Closing a month**: say how much of Free goes to savings; the rest carries over. A closed
+  month keeps its figures when the payslip, taxes or cards change, until you reopen it. Plan
+  shows the savings balance, and money can be put in or taken out.
+- **Home screen**: a month widget (arrows between months, +, In and Out on one tile and Free on
+  an accent tile, with their parts when tall), made to sit in Kvaesitso with Borderless on; and
+  an "Add card purchase" shortcut on the icon.
 - Undo after every change. Files are written atomically, only when they change, and reloaded
   when Navette brings in an edit from the computer.
 
