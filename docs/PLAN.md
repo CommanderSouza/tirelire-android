@@ -103,7 +103,7 @@ theme colours on, as a horizontal strip like the launcher's own quick-action bar
 4. **The rest**: Cards and Plan screens, creating months, bonuses, vacations, payslip and
    template editing.
 5. **Home screen**: the widget strip and the shortcut.
-6. **Release**: icon (the desktop's pixel piggy bank on a Material adaptive background),
+6. **Release**: icon (a smooth vector piggy bank, front view with a coin, on a Material adaptive background),
    README with a screenshot from his phone, Credits, signed 0.1.0 on Disroot and Codeberg, Obtainium.
 
 ## Decided
