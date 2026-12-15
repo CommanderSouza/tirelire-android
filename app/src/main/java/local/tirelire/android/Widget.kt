@@ -132,11 +132,11 @@ class TirelireWidget : GlanceAppWidget() {
         }
     }
 
-    /** A rounded tile filled with [background]. */
+    /** A tile with small corners, like the launcher's other widgets, filled with [background]. */
     @Composable
     private fun Tile(background: ColorProvider, action: androidx.glance.action.Action, content: @Composable () -> Unit) {
         Column(
-            GlanceModifier.fillMaxWidth().cornerRadius(16.dp).background(background).clickable(action).padding(horizontal = 14.dp, vertical = 10.dp),
+            GlanceModifier.fillMaxWidth().cornerRadius(4.dp).background(background).clickable(action).padding(horizontal = 14.dp, vertical = 10.dp),
         ) { content() }
     }
 
