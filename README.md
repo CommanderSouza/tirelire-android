@@ -6,6 +6,8 @@ the 13º, one view per month, credit cards with instalments and subscriptions, a
 people pay back. Both apps share one folder of plain CSV files, kept in sync by
 [Navette](https://git.disroot.org/souzaricardo/navette-android).
 
+<img src="docs/screenshot.png" alt="Tirelire for Android, the Month screen" width="300">
+
 ## Features
 
 - **Month**: what is left (FREE), what came in and went out, and what is still to pay, with
