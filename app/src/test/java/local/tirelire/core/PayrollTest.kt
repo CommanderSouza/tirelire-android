@@ -85,4 +85,12 @@ class PayrollTest {
         assertEquals("a,\"b, c\",\"say \"\"hi\"\"\"\n", writeCsv(listOf("a", "b, c", "say \"hi\""), emptyList()))
         assertEquals(listOf(listOf("a", "b, c", ""), listOf("x", "y", "z")), parseCsv("a,\"b, c\",\r\n\nx,y,z"))
     }
+
+    @Test
+    fun homeIsTheNextMonthWithABudget() {
+        val data = Data.load(java.io.File("../testdata/data"))
+        assertEquals(Ym(2026, 8), Budget.home(data, Ym(2026, 8)))
+        assertEquals(Ym(2026, 12), Budget.home(data, Ym(2026, 9)))
+        assertEquals(Ym(2027, 1), Budget.home(data, Ym(2027, 1)))
+    }
 }

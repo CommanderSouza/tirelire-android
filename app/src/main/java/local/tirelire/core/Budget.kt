@@ -31,6 +31,9 @@ data class Totals(
 data class OverviewRow(val ym: Ym, val planned: Boolean, val totals: Totals, val cardFixed: Money, val ending: List<String>)
 
 object Budget {
+    /** The month to show first: today's, or the next created one when it was skipped (tracking starts later). */
+    fun home(data: Data, today: Ym): Ym = if (today in data.months) today else data.months.keys.firstOrNull { it > today } ?: today
+
     /** The payslip rows a month uses: its own copy, or the current payslip. */
     fun payRows(data: Data, ym: Ym): List<PayRow> = data.pays[ym] ?: data.payslip
 

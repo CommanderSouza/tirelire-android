@@ -49,6 +49,7 @@ import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import local.escale.integration.EscaleProvider
 import local.escale.theme.EscaleTheme
 import local.escale.theme.EscaleThemeReceiver
 import local.tirelire.core.Budget
@@ -87,8 +88,7 @@ class TirelireWidget : GlanceAppWidget() {
     private fun Card(context: Context) {
         val today = Ym.today()
         val data = data(context)
-        // The current month, or the next created one when it was skipped (tracking starts later).
-        val home = data?.months?.keys?.let { months -> if (today in months) today else months.firstOrNull { it > today } } ?: today
+        val home = data?.let { Budget.home(it, today) } ?: today
         val ym = currentState(MONTH)?.let { Ym.parse(it) } ?: home
         val t = data?.takeIf { ym in it.months }?.let { Budget.totalsOf(it, ym) }
         val tall = androidx.glance.LocalSize.current.height >= 200.dp
@@ -198,7 +198,9 @@ class ThemeReceiver : EscaleThemeReceiver() {
 object Widget {
     private val scope = CoroutineScope(Dispatchers.Default)
 
+    /** Redraws Tirelire's own widget and tells Escale to ask again for its one. */
     fun refresh(context: Context) {
+        EscaleProvider.changed(context)
         scope.launch {
             try {
                 TirelireWidget().updateAll(context)

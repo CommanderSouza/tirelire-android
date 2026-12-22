@@ -38,6 +38,9 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
    `Cloud/Documents/Tirelire`).
 2. Open Tirelire and allow **All files access**, so it can read and write that folder.
 
+With [Escale](https://git.disroot.org/souzaricardo/escale) as the launcher, the month is also a native widget there. Only
+Escale can ask for it: Tirelire checks its signing certificate.
+
 ## Build
 
 ```

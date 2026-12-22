@@ -46,5 +46,11 @@
                 <action android:name="local.escale.THEME_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- The month widget in Escale, which it checks is really asking. -->
+        <provider
+            android:name="local.tirelire.android.ShareWithEscale"
+            android:authorities="${applicationId}.escale"
+            android:exported="true" />
     </application>
 </manifest>
