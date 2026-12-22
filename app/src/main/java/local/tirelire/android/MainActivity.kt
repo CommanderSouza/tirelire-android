@@ -179,11 +179,15 @@ private fun App(state: HubState, pendingAdd: androidx.compose.runtime.MutableSta
 
     /** Apply a change and offer to undo it. */
     val act: (String, (local.tirelire.core.Data) -> local.tirelire.core.Data) -> Unit = { message, f ->
-        Hub.change(f)
         scope.launch {
+            val saved = Hub.change(f)
             snack.currentSnackbarData?.dismiss()
+            if (!saved) {
+                snack.showSnackbar("Not saved, as the files had changed: try again")
+                return@launch
+            }
             val r = snack.showSnackbar(message, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Short)
-            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) Hub.undo()
+            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed && !Hub.undo()) snack.showSnackbar("Not undone, as the files had changed")
         }
     }
 

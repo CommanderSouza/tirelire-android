@@ -93,6 +93,11 @@ class VectorsTest {
             val changed = Budget.toggleEntry(data, ym, 1).withoutMonth(Ym(2025, 3))
             assertEquals(listOf("months/2026-08.csv", "months/2025-03.csv"), changed.save(tmp))
             assertEquals(changed, Data.load(tmp))
+            // Another device's edit to a file this edit does not touch stays.
+            val bills = File(tmp, "bills.csv").apply { appendText("From elsewhere,1.00,5\n") }.readText()
+            val again = Budget.toggleEntry(changed, ym, 1)
+            assertEquals(listOf("months/2026-08.csv"), again.save(tmp, changed))
+            assertEquals(bills, File(tmp, "bills.csv").readText())
         } finally {
             tmp.deleteRecursively()
         }

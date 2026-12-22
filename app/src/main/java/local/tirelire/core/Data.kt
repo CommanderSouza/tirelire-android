@@ -199,13 +199,16 @@ data class Data(
 
     /**
      * Write the files whose contents changed, each atomically (temp file, then rename), so a
-     * sync never picks up half a file. Month files no longer in the data are removed.
-     * Returns the relative paths written or removed.
+     * sync never picks up half a file. Month files no longer in the data are removed. With
+     * [before], what the data was before the edit, only what the edit changed is touched: a file
+     * another device changed meanwhile is not put back. Returns the relative paths written or removed.
      */
-    fun save(dir: File): List<String> {
+    fun save(dir: File, before: Data? = null): List<String> {
+        val old = before?.files()?.toMap().orEmpty()
         File(dir, MONTHS_DIR).mkdirs()
         val touched = mutableListOf<String>()
         for ((rel, text) in files()) {
+            if (old[rel] == text) continue
             val f = File(dir, rel)
             if (f.exists() && f.readText() == text) continue
             val tmp = File(f.parentFile, f.name + ".tmp")
@@ -215,7 +218,7 @@ data class Data(
         }
         File(dir, MONTHS_DIR).listFiles()?.forEach { f ->
             val ym = if (f.name.endsWith(".csv")) Ym.parse(f.name.removeSuffix(".csv")) else null
-            if (ym != null && ym !in months) {
+            if (ym != null && ym !in months && (before == null || ym in before.months)) {
                 f.delete()
                 touched += "$MONTHS_DIR/${f.name}"
             }

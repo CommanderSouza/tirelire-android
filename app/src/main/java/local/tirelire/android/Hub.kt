@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import local.tirelire.core.Data
 import local.tirelire.core.DataError
 import java.io.File
@@ -74,8 +75,7 @@ object Hub {
                 try {
                     val data = Data.load(folder)
                     if (data != _state.value.data || _state.value.error != null) {
-                        _state.update { it.copy(data = data, error = null) }
-                        Widget.refresh(app)
+                        show(data)
                     }
                 } catch (e: DataError) {
                     _state.update { it.copy(error = e.message) }
@@ -101,36 +101,59 @@ object Hub {
         }.also { it.startWatching() }
     }
 
-    /** Apply a change, save it and remember the previous state for undo. */
-    fun change(f: (Data) -> Data) {
-        val s = _state.value
-        val before = s.data ?: return
-        if (s.error != null) return
-        val after = f(before)
-        if (after == before) return
-        undo.addLast(before)
-        while (undo.size > 50) undo.removeFirst()
-        _state.update { it.copy(data = after, canUndo = true) }
-        save(after)
-    }
-
-    fun undo() {
-        val previous = undo.removeLastOrNull() ?: return
-        _state.update { it.copy(data = previous, canUndo = undo.isNotEmpty()) }
-        save(previous)
-    }
-
-    private fun save(data: Data) {
-        scope.launch {
-            io.withLock {
-                try {
-                    data.save(_state.value.folder)
-                } catch (e: Exception) {
-                    _state.update { it.copy(error = "Cannot save: ${e.message}") }
-                }
-            }
-            Widget.refresh(app)
+    /**
+     * Apply a change, save it and remember the previous state for undo. True once it is in the
+     * files; false when it could not be saved, and the screens then show what the files hold.
+     */
+    suspend fun change(f: (Data) -> Data): Boolean = withContext(Dispatchers.IO) {
+        io.withLock {
+            val s = _state.value
+            val before = s.data
+            if (before == null || s.error != null) return@withLock false
+            val after = f(before)
+            if (after == before) return@withLock true
+            if (!save(before, after)) return@withLock false
+            undo.addLast(before)
+            while (undo.size > 50) undo.removeFirst()
+            _state.update { it.copy(canUndo = true) }
+            true
         }
+    }
+
+    suspend fun undo(): Boolean = withContext(Dispatchers.IO) {
+        io.withLock {
+            val now = _state.value.data
+            val previous = undo.lastOrNull()
+            if (now == null || previous == null || !save(now, previous)) return@withLock false
+            undo.removeLast()
+            _state.update { it.copy(canUndo = undo.isNotEmpty()) }
+            true
+        }
+    }
+
+    /** Show what the files hold after a change from elsewhere; undoing past it would undo that too. */
+    private suspend fun show(data: Data) {
+        if (data != _state.value.data) undo.clear()
+        _state.update { it.copy(data = data, error = null, canUndo = undo.isNotEmpty()) }
+        Widget.refresh(app)
+    }
+
+    private suspend fun save(before: Data, after: Data): Boolean {
+        val folder = _state.value.folder
+        try {
+            val found = Data.load(folder)
+            if (found != before) { // another device's edit arrived meanwhile: show it, never write over it
+                show(found)
+                return false
+            }
+            after.save(folder, before)
+        } catch (e: Exception) {
+            _state.update { it.copy(error = "Cannot save: ${e.message}") }
+            return false
+        }
+        _state.update { it.copy(data = after) }
+        Widget.refresh(app)
+        return true
     }
 
     /** Create the folder and an empty data set in it. */
