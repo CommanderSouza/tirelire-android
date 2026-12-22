@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import local.escale.theme.rounded
 import local.tirelire.core.Budget
 import local.tirelire.core.Data
 import local.tirelire.core.EntryKind
@@ -187,7 +187,7 @@ fun MonthScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, open: (Sheet) -> Unit, 
 fun Hero(label: String, amount: Money, badge: String?, figures: List<Pair<String, Money>>, action: (@Composable () -> Unit)? = null) {
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(32.dp),
+        shape = rounded(32.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Column(Modifier.padding(24.dp)) {

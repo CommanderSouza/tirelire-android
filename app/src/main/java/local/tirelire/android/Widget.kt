@@ -44,10 +44,13 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.material3.ColorProviders
 import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import local.escale.theme.EscaleTheme
+import local.escale.theme.EscaleThemeReceiver
 import local.tirelire.core.Budget
 import local.tirelire.core.Data
 import local.tirelire.core.Money
@@ -56,16 +59,20 @@ import local.tirelire.core.Ym
 /**
  * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right,
  * then two tiles like Kvaesitso's weather hours: In and Out together on a surface-container tile, and FREE on a
- * primary tile, like the current hour. Glance cannot read the launcher's theme, so dark mode uses the two colours
- * Ricardo's Kvaesitso theme sets (primary #97cbff, surfaceContainer #1f2020) and light mode the system's. No outlines and no fill behind the tiles, so
- * the wallpaper shows through (in Kvaesitso, turn Borderless on). The arrows move between months, the month name
+ * primary tile, like the current hour. Colours and corners are Escale's, like the launcher's other widgets. Under
+ * another launcher the tiles are square, with the device's colours by day and fixed ones by night. No outlines and
+ * no fill behind the tiles, so the wallpaper shows through (turn Borderless on). The arrows move between months, the month name
  * goes back to the current one.
  */
 class TirelireWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 110.dp), DpSize(180.dp, 200.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { GlanceTheme { Card(context) } }
+        EscaleTheme.load(context)
+        provideContent {
+            if (EscaleTheme.corner == null) GlanceTheme { Card(context) }
+            else GlanceTheme(ColorProviders(light = EscaleTheme.colorScheme(context, false), dark = EscaleTheme.colorScheme(context, true))) { Card(context) }
+        }
     }
 
     private fun data(context: Context): Data? = try {
@@ -110,10 +117,13 @@ class TirelireWidget : GlanceAppWidget() {
                 return@Column
             }
             Spacer(GlanceModifier.height(4.dp))
-            val tile = androidx.glance.color.ColorProvider(
+            val escale = EscaleTheme.corner != null
+            val tile = if (escale) androidx.glance.color.ColorProvider(
+                day = EscaleTheme.colorScheme(context, false).surfaceContainer, night = EscaleTheme.colorScheme(context, true).surfaceContainer,
+            ) else androidx.glance.color.ColorProvider(
                 day = Color(context.getColor(android.R.color.system_surface_container_light)), night = Color(0xFF1F2020),
             )
-            val accent = androidx.glance.color.ColorProvider(
+            val accent = if (escale) c.primary else androidx.glance.color.ColorProvider(
                 day = Color(context.getColor(android.R.color.system_primary_light)), night = Color(0xFF97CBFF),
             )
             Tile(tile, open) {
@@ -132,11 +142,11 @@ class TirelireWidget : GlanceAppWidget() {
         }
     }
 
-    /** A square tile, like the launcher's other widgets, filled with [background]. */
+    /** A tile with the launcher's corners, like its other widgets, filled with [background]. */
     @Composable
     private fun Tile(background: ColorProvider, action: androidx.glance.action.Action, content: @Composable () -> Unit) {
         Column(
-            GlanceModifier.fillMaxWidth().background(background).clickable(action).padding(horizontal = 14.dp, vertical = 10.dp),
+            GlanceModifier.fillMaxWidth().background(background).cornerRadius(EscaleTheme.corner ?: 0.dp).clickable(action).padding(horizontal = 14.dp, vertical = 10.dp),
         ) { content() }
     }
 
@@ -178,6 +188,11 @@ class MoveMonth : ActionCallback {
 
 class WidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = TirelireWidget()
+}
+
+/** Redraws the widget when the launcher's theme changes. */
+class ThemeReceiver : EscaleThemeReceiver() {
+    override fun changed(context: Context) = Widget.refresh(context)
 }
 
 object Widget {

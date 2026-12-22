@@ -46,9 +46,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
-import local.tirelire.core.Ym
 import java.io.File
+import kotlinx.coroutines.launch
+import local.escale.theme.EscaleTheme
+import local.tirelire.core.Ym
 
 class MainActivity : ComponentActivity() {
     /** Set by the shortcut and the widget's +; read once by the UI. */
@@ -60,7 +61,7 @@ class MainActivity : ComponentActivity() {
         Hub.init(this)
         publishShortcut()
         pendingAdd.value = intent?.action == ACTION_ADD
-        setContent { TirelireTheme { Root(pendingAdd) } }
+        setContent { EscaleTheme { Root(pendingAdd) } }
     }
 
     override fun onNewIntent(intent: Intent) {
