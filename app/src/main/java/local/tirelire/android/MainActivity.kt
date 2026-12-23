@@ -26,7 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -138,7 +138,7 @@ private fun PermissionScreen() {
             context.startActivity(
                 Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")),
             )
-        }) { Text("Allow") }
+        }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Allow") }
     }
 }
 
@@ -152,17 +152,17 @@ private fun FolderScreen(folder: File) {
     ) {
         OutlinedTextField(path, { path = it }, Modifier.fillMaxWidth(), label = { Text("Folder") }, singleLine = true)
         Spacer(Modifier.height(16.dp))
-        Button({ Hub.setFolder(File(path.trim())) }, Modifier.fillMaxWidth()) { Text("Use this folder") }
+        Button({ Hub.setFolder(File(path.trim())) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Use this folder") }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton({ Hub.setFolder(File(path.trim())); Hub.startEmpty() }, Modifier.fillMaxWidth()) { Text("Start empty here") }
+        FilledTonalButton({ Hub.setFolder(File(path.trim())); Hub.startEmpty() }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Start empty here") }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun App(state: HubState, pendingAdd: androidx.compose.runtime.MutableState<Boolean>) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Month) }
-    var ymText by rememberSaveable { mutableStateOf(Ym.today().toString()) }
+internal fun App(state: HubState, pendingAdd: androidx.compose.runtime.MutableState<Boolean>, startTab: Tab = Tab.Month, startYm: Ym = Ym.today()) {
+    var tab by rememberSaveable { mutableStateOf(startTab) }
+    var ymText by rememberSaveable { mutableStateOf(startYm.toString()) }
     val ym = Ym.parse(ymText) ?: Ym.today()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var cardTab by rememberSaveable { mutableStateOf(0) }
@@ -193,6 +193,7 @@ private fun App(state: HubState, pendingAdd: androidx.compose.runtime.MutableSta
 
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         bottomBar = {
             NavigationBar {
                 for (t in Tab.entries) NavigationBarItem(t == tab, { tab = t }, { Sym(t.icon, null) }, label = { Text(t.label) })
