@@ -80,7 +80,7 @@ fun MonthScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, open: (Sheet) -> Unit, 
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
-                Button({ act("Created ${ym.long()}") { Budget.createMonth(it, ym) } }) { Text("Create ${ym.long()}") }
+                Button({ act("Created ${ym.long()}") { Budget.createMonth(it, ym) } }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Create ${ym.long()}") }
             }
         }
         item {
@@ -149,7 +149,7 @@ fun MonthScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, open: (Sheet) -> Unit, 
         }
         if (editable) item {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                FilledTonalButton({ open(Sheet.Close(ym)) }, Modifier.fillMaxWidth()) {
+                FilledTonalButton({ open(Sheet.Close(ym)) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) {
                     Sym(R.drawable.sym_savings, null)
                     Spacer(Modifier.width(8.dp))
                     Text("Close ${ym.long()}")
@@ -186,8 +186,8 @@ fun MonthScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, open: (Sheet) -> Unit, 
 @Composable
 fun Hero(label: String, amount: Money, badge: String?, figures: List<Pair<String, Money>>, action: (@Composable () -> Unit)? = null) {
     Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = rounded(32.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Column(Modifier.padding(24.dp)) {
@@ -224,14 +224,14 @@ fun CardsScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, selected: Int, select: 
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("No cards yet", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(16.dp))
-            Button({ open(Sheet.Card(null)) }) { Text("Add a card") }
+            Button({ open(Sheet.Card(null)) }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Add a card") }
         }
         return
     }
     val index = selected.coerceIn(0, data.cards.size - 1)
     val card = data.cards[index]
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PrimaryScrollableTabRow(index, Modifier.weight(1f), edgePadding = 8.dp) {
+        PrimaryScrollableTabRow(index, Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.surfaceContainer, edgePadding = 8.dp) {
             data.cards.forEachIndexed { i, c -> Tab(i == index, { select(i) }, text = { Text(c.name) }) }
         }
         IconButton({ open(Sheet.Card(null)) }) { Sym(R.drawable.sym_add_card, "Add card") }
@@ -253,7 +253,7 @@ fun CardsScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, selected: Int, select: 
         }
         if (created && !closed && bill.total != Money.ZERO) item {
             Row(Modifier.padding(horizontal = 16.dp)) {
-                FilledTonalButton({ act("Marked") { Budget.toggleMarker(it, ym, EntryKind.CardBill, card.name) } }) {
+                FilledTonalButton({ act("Marked") { Budget.toggleMarker(it, ym, EntryKind.CardBill, card.name) } }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) {
                     Text(if (bill.paid) "Mark not paid" else "Mark paid")
                 }
             }
@@ -269,7 +269,7 @@ fun CardsScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, selected: Int, select: 
                         n == null -> "ended ${f.last()?.short()}"
                         f.months != null -> "$n/${f.months}"
                         else -> "monthly"
-                    } + (if (f.prepaid && n != null) " paid" else "") +
+                    } + (if (f.prepaid && n != null) " · paid off" else "") +
                         (if (f.owedBy.isNotEmpty()) " · ↩ ${f.owedBy}" + (f.share?.let { " ${it.pctField()}%" } ?: "") else "")
                     Line(f.name, f.amount.toString(), state, muted = n == null || f.prepaid,
                         icon = if (f.months == null) R.drawable.sym_autorenew else R.drawable.sym_receipt_long,
@@ -296,7 +296,7 @@ fun CardsScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, selected: Int, select: 
 fun PlanScreen(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit, act: Act) {
     var sub by rememberSaveable { mutableStateOf(0) }
     val titles = listOf("Overview", "Payslip", "Bills", "Vacations")
-    SecondaryTabRow(sub) { titles.forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) } }
+    SecondaryTabRow(sub, containerColor = MaterialTheme.colorScheme.surfaceContainer) { titles.forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) } }
     LazyColumn(contentPadding = ListPadding) {
         when (sub) {
             0 -> overview(data, goMonth, open)

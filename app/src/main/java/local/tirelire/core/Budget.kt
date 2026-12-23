@@ -269,6 +269,17 @@ object Budget {
     // ------------------------------------------------------------------------ remembering
 
     /** The card of the newest spending, for the Add sheet. */
+    /**
+     * A card purchase in [count] instalments (2 or more): the fixed charge that bills it from
+     * [start] on. [amount] is each instalment, or with [total] the whole price, split evenly and
+     * rounded to the cent (a fixed charge has one amount, so a cent may differ from the bill's).
+     */
+    fun instalments(card: String, name: String, amount: Money, total: Boolean, count: Int, start: Ym, owedBy: String = "", share: Double? = null): Fixed {
+        require(count >= 2)
+        val each = if (total) Money(roundHalfAway(amount.cents.toDouble() / count)) else amount
+        return Fixed(card, name, each, start, count, owedBy, share)
+    }
+
     fun lastCard(data: Data): String? =
         data.months.values.reversed().firstNotNullOfOrNull { es -> es.lastOrNull { it.kind == EntryKind.Spend && it.card.isNotEmpty() }?.card }
             ?.takeIf { c -> data.cards.any { it.name == c } }

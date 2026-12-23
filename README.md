@@ -6,7 +6,7 @@ the 13º, one view per month, credit cards with instalments and subscriptions, a
 people pay back. Both apps share one folder of plain CSV files, kept in sync by
 [Navette](https://github.com/CommanderSouza/navette-android).
 
-<img src="docs/screenshot.png" alt="Tirelire for Android, the Month screen" width="300">
+<img src="docs/screenshot.png" alt="Tirelire for Android: Month, Cards and Plan" width="720">
 
 ## Features
 
@@ -14,11 +14,13 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
   the payslip worked out as the desktop does it (INSS, IRRF with dependants, vacations,
   bonuses, the 13º). Tick bills, card bills, pay and repayments as they happen; tap a line for
   its breakdown or to edit it. Months not created yet show as a plan.
-- **Add**: a purchase in a few taps: card, amount, name, and who owes it back. It remembers
+- **Add**: a purchase in a few taps: card, amount, name, and who owes it back; give it
+  Instalments (2 or more, the amount being each instalment or the total) and it becomes a
+  fixed charge on that card from the chosen month. It remembers
   the last card and the people, and suggests past purchases as you type. Bills, one-offs,
   income, "maybe" purchases and bonuses (at their gross value) from the same sheet.
 - **Cards**: each card's bill for the month, its instalments and subscriptions (3/12,
-  monthly, prepaid, owed by) and the month's spending.
+  monthly, paid off early, owed by) and the month's spending.
 - **Plan**: savings, a year ahead month by month, the payslip model, the bill template and the
   vacations.
 - **Closing a month**: say how much of Free goes to savings; the rest carries over. A closed

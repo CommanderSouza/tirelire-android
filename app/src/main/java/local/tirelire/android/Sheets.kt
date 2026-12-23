@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -351,7 +352,7 @@ private fun FixedSheet(data: Data, card: String, index: Int?, close: () -> Unit,
             Field("months", "Instalments (empty: a subscription)", Kind.Count, f?.months?.toString() ?: ""),
             Field("owed", "Owed by (empty: yours)", Kind.Text, f?.owedBy ?: ""),
             Field("share", "Their share %", Kind.Percent, f?.share.pctField(), hint = "100"),
-            Field("prepaid", "Paid off in advance", Kind.Toggle, if (f?.prepaid == true) "yes" else ""),
+            Field("prepaid", "Paid off early (not on the bill)", Kind.Toggle, if (f?.prepaid == true) "yes" else ""),
         ),
         close,
         onDelete = index?.let { i -> { act("Deleted") { it.copy(fixed = it.fixed.without(i)) }; close() } },
@@ -386,6 +387,8 @@ private fun AddSheet(data: Data, startYm: Ym, presetCard: String?, close: () -> 
     var someoneElse by remember { mutableStateOf(false) }
     var share by remember { mutableStateOf("") }
     var due by remember { mutableStateOf("") }
+    var count by remember { mutableStateOf("") }
+    var total by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val people = remember(data) { Budget.people(data) }
     val focus = remember { FocusRequester() }
@@ -400,7 +403,16 @@ private fun AddSheet(data: Data, startYm: Ym, presetCard: String?, close: () -> 
             Budget.isClosed(data, ym) -> "${ym.long()} is closed: reopen it on the Month tab first"
             else -> null
         }
+        val parts = count.trim().toIntOrNull()
+        if (problem == null && kind == AddKind.Purchase && count.isNotBlank() && (parts == null || parts < 1)) problem = "Instalments: a whole number"
         if (problem != null) return
+        if (kind == AddKind.Purchase && parts != null && parts >= 2) {
+            // In instalments it is a fixed charge on the card, from this month on.
+            val fixed = Budget.instalments(card, name.trim(), money!!, total, parts, ym, owed.trim(), share.pct().takeIf { owed.isNotBlank() })
+            act("Added ${fixed.name} in ${parts}x") { it.copy(fixed = it.fixed + fixed) }
+            close()
+            return
+        }
         val entry = when (kind) {
             AddKind.Purchase -> Entry(EntryKind.Spend, name.trim(), money, card = card, owedBy = owed.trim(), share = share.pct().takeIf { owed.isNotBlank() })
             AddKind.Bill -> Entry(EntryKind.Bill, name.trim(), money, due.day())
@@ -435,6 +447,22 @@ private fun AddSheet(data: Data, startYm: Ym, presetCard: String?, close: () -> 
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             if (kind == AddKind.Purchase) {
+                val parts = count.trim().toIntOrNull() ?: 1
+                OutlinedTextField(
+                    count, { count = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Instalments") }, placeholder = { Text("1") },
+                    supportingText = {
+                        Text(
+                            if (parts < 2) "Empty or 1: paid at once. 2 or more: a fixed charge on the card from this month."
+                            else if (total) "Amount is the total: each instalment is the total ÷ $parts, rounded to the cent."
+                            else "Amount is each instalment, billed $parts months from this one.",
+                        )
+                    },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                if (parts >= 2) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Amount is the total", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(total, { total = it })
+                }
                 val hints = Budget.suggestions(data, name)
                 if (hints.isNotEmpty()) Row(Modifier.horizontalScrollRow().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (s in hints) AssistChip({
