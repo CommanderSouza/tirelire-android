@@ -1,10 +1,10 @@
 # Tirelire for Android
 
-Tirelire for Android is the phone side of [Tirelire](https://git.disroot.org/souzaricardo/tirelire),
+Tirelire for Android is the phone side of [Tirelire](https://github.com/CommanderSouza/tirelire),
 a budget for a salaried month in Brazil: the payslip with INSS and IRRF, vacations, bonuses and
 the 13º, one view per month, credit cards with instalments and subscriptions, and the money
 people pay back. Both apps share one folder of plain CSV files, kept in sync by
-[Navette](https://git.disroot.org/souzaricardo/navette-android).
+[Navette](https://github.com/CommanderSouza/navette-android).
 
 <img src="docs/screenshot.png" alt="Tirelire for Android, the Month screen" width="300">
 
@@ -38,7 +38,7 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
    `Cloud/Documents/Tirelire`).
 2. Open Tirelire and allow **All files access**, so it can read and write that folder.
 
-With [Escale](https://git.disroot.org/souzaricardo/escale) as the launcher, the month is also a native widget there. Only
+With [Escale](https://github.com/CommanderSouza/escale) as the launcher, the month is also a native widget there. Only
 Escale can ask for it: Tirelire checks its signing certificate.
 
 ## Build

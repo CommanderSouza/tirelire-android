@@ -1,11 +1,11 @@
 # Tirelire for Android: plan
 
-The phone side of [Tirelire](https://git.disroot.org/souzaricardo/tirelire). Both apps read and
+The phone side of [Tirelire](https://github.com/CommanderSouza/tirelire). Both apps read and
 write the same folder of CSV files, and Navette (desktop and Android) keeps the folder in sync
 through Disroot's WebDAV. Tirelire itself does no syncing.
 
 The contract is the desktop repo's
-[`docs/FORMAT.md`](https://git.disroot.org/souzaricardo/tirelire/src/branch/main/docs/FORMAT.md):
+[`docs/FORMAT.md`](https://github.com/CommanderSouza/tirelire/blob/main/docs/FORMAT.md):
 the files, the month arithmetic and the payroll rules. A change there is made in both apps.
 
 ## What the phone is for
