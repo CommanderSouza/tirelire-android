@@ -259,7 +259,7 @@ fun CardsScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, selected: Int, select: 
             }
         }
         item {
-            Section("Fixed charges", action = { TextButton({ open(Sheet.Fixed(card.name, null)) }) { Text("Add") } }) {
+            Section("Fixed charges", action = { AddButton { open(Sheet.Fixed(card.name, null)) } }) {
                 val fixed = data.fixed.withIndex().filter { it.value.card == card.name }
                 if (fixed.isEmpty()) Line("No instalments or subscriptions", "", muted = true)
                 for ((i, f) in fixed) {
@@ -302,13 +302,13 @@ fun PlanScreen(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit, act: Ac
             0 -> overview(data, goMonth, open)
             1 -> payslip(data, open)
             2 -> item {
-                Section("Bill template · copied into each new month", action = { TextButton({ open(Sheet.TemplateBill(null)) }) { Text("Add") } }) {
+                Section("Bill template · copied into each new month", action = { AddButton { open(Sheet.TemplateBill(null)) } }) {
                     if (data.bills.isEmpty()) Line("No bills", "", muted = true)
                     data.bills.forEachIndexed { i, b -> Line(b.name, b.amount.toString(), dueText(b.due), icon = R.drawable.sym_receipt_long, onClick = { open(Sheet.TemplateBill(i)) }) }
                 }
             }
             else -> item {
-                Section("Vacations", action = { TextButton({ open(Sheet.Vacation(null)) }) { Text("Add") } }) {
+                Section("Vacations", action = { AddButton { open(Sheet.Vacation(null)) } }) {
                     if (data.vacations.isEmpty()) Line("No vacations", "", muted = true)
                     data.vacations.withIndex().sortedBy { it.value.start }.forEach { (i, v) ->
                         val payYm = v.payDate().ym
@@ -330,7 +330,7 @@ fun PlanScreen(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit, act: Ac
 private fun LazyListScope.overview(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit) {
     val rows = Budget.overview(data, Ym.today(), 13)
     item {
-        Section("Savings", action = { TextButton({ open(Sheet.Saving(null)) }) { Text("Add") } }) {
+        Section("Savings", action = { AddButton { open(Sheet.Saving(null)) } }) {
             Figure("Balance", Budget.savingsBalance(data).toString(), strong = true)
             // Closes and hand-made movements, newest first.
             val closes = data.months.mapNotNull { (ym, es) -> Budget.saved(es)?.let { Triple(ym, it, -1) } }
@@ -367,7 +367,7 @@ private fun LazyListScope.payslip(data: Data, open: (Sheet) -> Unit) {
     val ym = Ym.today()
     val pay = Payroll.monthPay(data.payslip, data.settings.dependants, ym, emptyList(), emptyList())
     item {
-        Section("Payslip model · new months copy it", action = { TextButton({ open(Sheet.PayRow(null)) }) { Text("Add") } }) {
+        Section("Payslip model · new months copy it", action = { AddButton { open(Sheet.PayRow(null)) } }) {
             data.payslip.forEachIndexed { i, p ->
                 val value = when (p.kind) {
                     local.tirelire.core.PayKind.Inss -> pay.inssTotal.toString()

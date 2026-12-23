@@ -1,6 +1,8 @@
 package local.tirelire.android
 
 import androidx.annotation.DrawableRes
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +94,15 @@ fun Section(title: String, modifier: Modifier = Modifier, action: (@Composable (
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceBright) {
             Column(Modifier.padding(vertical = 4.dp), content = content)
         }
+    }
+}
+
+/** The Add of a section: a button that looks like one, small enough for the title's row. */
+@Composable
+fun AddButton(onClick: () -> Unit) {
+    FilledTonalButton(onClick, Modifier.padding(bottom = 6.dp).height(40.dp), shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
+        Icon(painterResource(R.drawable.sym_add), null, Modifier.size(18.dp))
+        Text("Add", Modifier.padding(start = 8.dp))
     }
 }
 
