@@ -33,7 +33,7 @@ people pay back. Both apps share one folder of plain CSV files, kept in sync by
 ## Setting it up
 
 0. Install it with [Obtainium](https://obtainium.imranr.dev) from
-   `https://codeberg.org/souzaricardo/tirelire-android`, or download the APK from the releases.
+   `https://github.com/CommanderSouza/tirelire-android`, or download the APK from the releases.
 1. Sync the desktop's data folder to the phone with Navette (by default Tirelire looks in
    `Cloud/Documents/Tirelire`).
 2. Open Tirelire and allow **All files access**, so it can read and write that folder.
