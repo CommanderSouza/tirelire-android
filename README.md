@@ -5,6 +5,7 @@ a budget for a salaried month in Brazil: the payslip with INSS and IRRF, vacatio
 the 13º, one view per month, credit cards with instalments and subscriptions, and the money
 people pay back. Both apps share one folder of plain CSV files, kept in sync by
 [Navette](https://github.com/CommanderSouza/navette-android).
+Under its icon it is called Money (Dinheiro in Portuguese).
 
 <img src="docs/screenshot.png" alt="Tirelire for Android: Month, Cards and Plan" width="720">
 

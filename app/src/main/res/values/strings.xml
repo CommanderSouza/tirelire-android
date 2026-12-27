@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The name under the icon; the app itself stays Tirelire. -->
+    <string name="app_launcher_name">Money</string>
     <string name="widget_description">The month\'s In, Out and FREE, with arrows between months and a button to add a purchase</string>
 </resources>
