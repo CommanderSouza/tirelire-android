@@ -104,7 +104,7 @@ fun MonthScreen(data: Data, ym: Ym, open: (Sheet) -> Unit, act: Act) {
                 for (l in Budget.payLines(data, ym, pay)) {
                     val (title, more) = lineText(res, l.label)
                     Item(
-                        title, listOfNotNull(more, dueText(l.due)).joinToString(" · "), R.drawable.sym_work, l.amount, Flow.In,
+                        title, listOfNotNull(more, dueText(l.due)).joinToString("\n"), R.drawable.sym_work, l.amount, Flow.In,
                         if (created) l.received else null, mark(EntryKind.Received, l.label), received,
                     ) { open(Sheet.Pay(ym)) }
                 }
@@ -280,11 +280,13 @@ fun PlanScreen(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit) {
                     data.vacations.withIndex().sortedBy { it.value.start }.forEach { (i, v) ->
                         val r = Payroll.receipt(v, Budget.monthPay(data, v.payDate().ym).salary, data.settings.dependants)
                         val more = listOfNotNull(
+                            listOfNotNull(
+                                pluralStringResource(R.plurals.days, v.days, v.days), if (v.sold > 0) stringResource(R.string.vacation_sold, v.sold) else null,
+                            ).joinToString(" · "),
                             stringResource(R.string.vacation_paid, v.payDate().short()),
-                            if (v.sold > 0) stringResource(R.string.vacation_sold, v.sold) else null,
                             if (r.advance13 != Money.ZERO) stringResource(R.string.vacation_13, r.advance13.text()) else null,
-                        ).joinToString(" · ")
-                        Item(pluralStringResource(R.plurals.vacation_days, v.days, v.days, v.start.short()), more, R.drawable.sym_beach_access, r.net, Flow.In) { open(Sheet.Vacation(i)) }
+                        ).joinToString("\n")
+                        Item(stringResource(R.string.vacation_from, v.start.short()), more, R.drawable.sym_beach_access, r.net, Flow.In) { open(Sheet.Vacation(i)) }
                     }
                     AddItem(stringResource(R.string.add_vacation)) { open(Sheet.Vacation(null)) }
                 }
@@ -350,8 +352,17 @@ private fun Payslip(data: Data, open: (Sheet) -> Unit) {
                         PayKind.Advance -> Flow.Plain
                     }
                     val kind = stringResource(p.kind.text)
-                    val more = (p.amount as? Amount.Percent)?.let { stringResource(R.string.percent_of_salary, kind, it.toFile()) } ?: kind
-                    Item(p.name, more, R.drawable.sym_payments, amount, flow) { open(Sheet.PayRow(i)) }
+                    val icon = when {
+                        p.kind == PayKind.Salary -> R.drawable.sym_work
+                        flow == Flow.In -> R.drawable.sym_arrow_downward
+                        flow == Flow.Out -> R.drawable.sym_arrow_upward
+                        else -> R.drawable.sym_event_upcoming
+                    }
+                    // The kind only when the name does not say it already.
+                    val more = listOfNotNull(
+                        kind.takeIf { it != p.name }, (p.amount as? Amount.Percent)?.let { stringResource(R.string.percent_of_salary, it.toFile()) },
+                    ).joinToString(" · ")
+                    Item(p.name, more, icon, amount, flow) { open(Sheet.PayRow(i)) }
                 }
                 AddItem(stringResource(R.string.add_payslip)) { open(Sheet.PayRow(null)) }
             }

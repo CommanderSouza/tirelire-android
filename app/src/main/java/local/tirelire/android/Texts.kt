@@ -10,6 +10,9 @@ import java.util.Locale
 
 // The words the core and its files use stay English, as the desktop reads them too: they are only shown translated.
 
+/** A text; only one with [args] goes through the formatter, which would trip over a bare %. */
+fun Resources.text(id: Int, vararg args: Any): String = if (args.isEmpty()) getString(id) else getString(id, *args)
+
 private fun Ym.format(res: Resources, pattern: String): String =
     DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag(res.getString(R.string.language_tag)))
         .format(YearMonth.of(year, month)).replace(".", "").replaceFirstChar { it.uppercase() }

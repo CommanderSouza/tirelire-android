@@ -135,6 +135,12 @@
     <string name="no_bills">Nenhuma conta ainda. Cada mês novo começa com as contas listadas aqui.</string>
     <string name="no_vacations">Nenhuma férias ainda. O pagamento e os impostos entram nos meses certos.</string>
     <string name="add_vacation">Férias</string>
+    <string name="vacation_from">A partir de %1$s</string>
+    <plurals name="days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
     <string name="vacation_paid">Pagas em %1$s</string>
     <string name="vacation_sold">%1$d vendidos</string>
     <string name="vacation_13">13º %1$s</string>
@@ -150,7 +156,7 @@
     <string name="advance_15">Adiantamento (dia 15)</string>
     <string name="end_of_month">Fim do mês</string>
     <string name="net">Líquido</string>
-    <string name="percent_of_salary">%1$s, %2$s do salário</string>
+    <string name="percent_of_salary">%1$s do salário</string>
     <string name="dependants">Dependentes no IRRF</string>
     <string name="taxes">Impostos</string>
     <string name="files">Arquivos</string>

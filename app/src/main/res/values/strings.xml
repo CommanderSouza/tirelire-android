@@ -143,6 +143,11 @@
     <string name="no_bills">No bills yet. Each new month starts with the bills listed here.</string>
     <string name="no_vacations">No vacations yet. Their pay and taxes go into the right months.</string>
     <string name="add_vacation">Vacation</string>
+    <string name="vacation_from">From %1$s</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="vacation_paid">Paid on %1$s</string>
     <string name="vacation_sold">%1$d sold</string>
     <string name="vacation_13">13º %1$s</string>
@@ -157,7 +162,7 @@
     <string name="advance_15">Advance (15th)</string>
     <string name="end_of_month">End of month</string>
     <string name="net">Net</string>
-    <string name="percent_of_salary">%1$s, %2$s of the salary</string>
+    <string name="percent_of_salary">%1$s of the salary</string>
     <string name="dependants">IRRF dependants</string>
     <string name="taxes">Taxes</string>
     <string name="files">Files</string>

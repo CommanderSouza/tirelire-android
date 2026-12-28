@@ -12,6 +12,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +29,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +40,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -169,7 +172,6 @@ private class ShowOnScrollUp : NestedScrollConnection {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun App(state: HubState, pendingAdd: MutableState<Boolean>, startTab: Tab = Tab.Month, startYm: Ym = Ym.today()) {
     var tab by rememberSaveable { mutableStateOf(startTab) }
@@ -217,7 +219,7 @@ internal fun App(state: HubState, pendingAdd: MutableState<Boolean>, startTab: T
             val menu = listOf(MenuAction(stringResource(R.string.settings), R.drawable.sym_settings) { settings = true })
             if (tab == Tab.Plan) TopBar(stringResource(R.string.tab_plan), { Sym(tab.icon, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) { MoreMenu(menu) }
             else TopBar(
-                ym.full(res),
+                if (tight()) ym.short(res) else ym.full(res),
                 {
                     // Away from the current month the calendar goes back to it.
                     if (ym == Ym.today()) Sym(R.drawable.sym_calendar_month, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -231,10 +233,11 @@ internal fun App(state: HubState, pendingAdd: MutableState<Boolean>, startTab: T
         },
         bottomBar = { BottomTabs(tab, show) },
         floatingActionButton = {
-            FloatingActionButton(
-                { sheet = Sheet.Add(ym, if (tab == Tab.Cards) data?.cards?.getOrNull(cardTab)?.name else null) },
-                Modifier.animateFloatingActionButton(add.shown && data != null && state.error == null && tab != Tab.Plan, Alignment.BottomEnd),
-            ) { Sym(R.drawable.sym_add, stringResource(R.string.add)) }
+            AnimatedVisibility(add.shown && data != null && state.error == null && tab != Tab.Plan, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+                FloatingActionButton({ sheet = Sheet.Add(ym, if (tab == Tab.Cards) data?.cards?.getOrNull(cardTab)?.name else null) }) {
+                    Sym(R.drawable.sym_add, stringResource(R.string.add))
+                }
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().nestedScroll(add)) {
@@ -250,5 +253,5 @@ internal fun App(state: HubState, pendingAdd: MutableState<Boolean>, startTab: T
         }
     }
     if (settings) SettingsPage(data, state.folder, { settings = false }) { sheet = it }
-    sheet?.let { if (it == Sheet.Folder) FolderDialog { sheet = null } else if (data != null) SheetHost(data, it, { sheet = null }, act) }
+    sheet?.let { if (it == Sheet.Folder) FolderDialog(state.folder) { sheet = null } else if (data != null) SheetHost(data, it, { sheet = null }, act) }
 }

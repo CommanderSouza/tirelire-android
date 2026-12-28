@@ -85,7 +85,7 @@ private val KindNames = listOf(
 @Composable
 fun SheetHost(data: Data, sheet: Sheet, close: () -> Unit, act: Act) {
     val res = LocalResources.current
-    fun text(id: Int, vararg args: Any) = res.getString(id, *args)
+    fun text(id: Int, vararg args: Any) = res.text(id, *args)
     fun saved(f: (Data) -> Data) = act(text(R.string.done_saved), f)
     /** Deletes a line of a list, if the form edits one. */
     fun delete(index: Int?, f: (Data, Int) -> Data): (() -> Unit)? = index?.let { i -> { act(text(R.string.done_deleted)) { f(it, i) }; close() } }
@@ -221,15 +221,15 @@ fun SheetHost(data: Data, sheet: Sheet, close: () -> Unit, act: Act) {
         Sheet.Dependants -> FieldDialog(
             text(R.string.dependants), Field("deps", text(R.string.dependants), Kind.Count, data.settings.dependants.toString(), required = true), close,
         ) { v -> saved { it.copy(settings = Settings(v.trim().toInt())) }; null }
-        Sheet.Folder -> FolderDialog(close)
+        Sheet.Folder -> FolderDialog(Hub.state.value.folder, close)
     }
 }
 
 /** Another folder; it also has to open while the present one cannot be read. */
 @Composable
-fun FolderDialog(close: () -> Unit) {
+fun FolderDialog(current: File, close: () -> Unit) {
     val missing = stringResource(R.string.folder_missing)
-    FieldDialog(stringResource(R.string.folder), Field("path", stringResource(R.string.folder), Kind.Path, Hub.state.value.folder.path, required = true), close) { v ->
+    FieldDialog(stringResource(R.string.folder), Field("path", stringResource(R.string.folder), Kind.Path, current.path, required = true), close) { v ->
         val folder = File(v.trim())
         if (!folder.isDirectory) return@FieldDialog missing
         Hub.setFolder(folder)
@@ -290,7 +290,7 @@ private fun PaySheet(data: Data, ym: Ym, close: () -> Unit) {
         }
         p.thirteenthSecond?.let { t ->
             Group(stringResource(R.string.thirteenth)) {
-                Item(stringResource(R.string.thirteenth), amount = t.gross, flow = Flow.In)
+                Item(stringResource(R.string.field_gross), amount = t.gross, flow = Flow.In)
                 Item(stringResource(R.string.pay_inss), amount = t.inss, flow = Flow.Out)
                 Item(stringResource(R.string.pay_irrf), amount = t.irrf, flow = Flow.Out)
                 Item(stringResource(R.string.thirteenth_paid), amount = t.first, flow = Flow.Out)
@@ -323,7 +323,7 @@ private fun CardBillSheet(data: Data, ym: Ym, card: String, close: () -> Unit) {
 private fun EntryPage(data: Data, ym: Ym, index: Int, close: () -> Unit, act: Act) {
     val e = data.months[ym]?.getOrNull(index) ?: return close()
     val res = LocalResources.current
-    fun text(id: Int, vararg args: Any) = res.getString(id, *args)
+    fun text(id: Int, vararg args: Any) = res.text(id, *args)
     fun saved(entry: Entry): String? { act(text(R.string.done_saved)) { Budget.putEntry(it, ym, index, entry) }; return null }
     val delete = { act(text(R.string.done_deleted_name, e.name)) { Budget.deleteEntry(it, ym, index) }; close() }
     val name = Field("name", text(R.string.field_name), Kind.Text, e.name, required = true)
@@ -365,7 +365,7 @@ private fun EntryPage(data: Data, ym: Ym, index: Int, close: () -> Unit, act: Ac
 private fun FixedPage(data: Data, card: String, index: Int?, close: () -> Unit, act: Act) {
     val f = index?.let { data.fixed.getOrNull(it) }
     val res = LocalResources.current
-    fun text(id: Int, vararg args: Any) = res.getString(id, *args)
+    fun text(id: Int, vararg args: Any) = res.text(id, *args)
     FormPage(
         text(if (f == null) R.string.new_fixed else R.string.edit_fixed, card),
         listOf(
@@ -423,7 +423,7 @@ private fun AddPage(data: Data, startYm: Ym, presetCard: String?, close: () -> U
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val res = LocalResources.current
-    fun text(id: Int, vararg args: Any) = res.getString(id, *args)
+    fun text(id: Int, vararg args: Any) = res.text(id, *args)
 
     fun save() {
         val money = Money.parse(amount)

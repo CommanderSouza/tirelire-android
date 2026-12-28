@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,6 +82,10 @@ fun Sym(@DrawableRes id: Int, description: String? = null, modifier: Modifier = 
 /** With large text, amounts and figures go under their names instead of beside them. */
 @Composable
 fun largeText() = LocalDensity.current.fontScale > 1.3f
+
+/** Large text or a narrow window: no room for three things side by side. */
+@Composable
+fun tight() = largeText() || LocalWindowInfo.current.containerDpSize.width < 360.dp
 
 // --------------------------------------------------------------------------------- amounts
 
@@ -165,7 +170,6 @@ fun Item(
     faded: Boolean = false,
     danger: Boolean = false,
     onClick: (() -> Unit)? = null,
-    end: (@Composable () -> Unit)? = null,
 ) {
     val grey = faded || paid == true
     val large = largeText()
@@ -185,7 +189,6 @@ fun Item(
             if (large && amount != null) AmountText(amount, flow, Modifier.fillMaxWidth(), faded = grey)
         }
         if (!large && amount != null) AmountText(amount, flow, Modifier.padding(start = 16.dp), faded = grey)
-        if (end != null) Box(Modifier.padding(start = 16.dp)) { end() }
     }
 }
 
@@ -230,11 +233,15 @@ fun BigFigure(label: String, amount: Money, badge: String? = null, @DrawableRes 
 
 class Part(val label: String, val amount: Money, val flow: Flow = Flow.Plain)
 
-/** The figures a [BigFigure] is made of, in equal cells under it. */
+/** The figures a [BigFigure] is made of, in equal cells under it, or in rows where the cells would be too narrow. */
 @Composable
 fun Parts(vararg parts: Part) {
-    if (largeText()) parts.forEach { Item(it.label, amount = it.amount, flow = it.flow) }
-    else Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    if (tight()) for (p in parts) Row(
+        Modifier.fillMaxWidth().card().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(p.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AmountText(p.amount, p.flow)
+    } else Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (p in parts) Column(Modifier.weight(1f).fillMaxHeight().card().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
             Text(p.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AmountText(p.amount, p.flow, style = MaterialTheme.typography.titleSmall)
@@ -308,7 +315,7 @@ fun TopBar(title: String, leading: @Composable () -> Unit, actions: @Composable 
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp), Alignment.Center) { leading() }
                 Text(
-                    title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, maxLines = 1,
+                    title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, maxLines = 1, softWrap = false,
                     style = MaterialTheme.typography.titleLarge, autoSize = TextAutoSize.StepBased(14.sp, MaterialTheme.typography.titleLarge.fontSize, 0.5.sp),
                 )
                 actions()

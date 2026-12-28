@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Looper
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,7 +18,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -67,6 +67,7 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
 
     @Before
     fun setUp() {
+        androidx.test.espresso.IdlingPolicies.setMasterPolicyTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         SampleTheme.use(context, corner)
         val activity = ComponentName(context, ComponentActivity::class.java)
@@ -88,8 +89,22 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
     private fun app(tab: Tab = Tab.Month, data: Data? = Sample.data, ym: Ym = Sample.month, error: String? = null) =
         show { App(HubState(File("/storage/emulated/0/Cloud/Documents/Tirelire"), data, error), mutableStateOf(false), tab, ym) }
 
-    private fun shoot(screen: String) {
+    /**
+     * A text field in an AlertDialog keeps Compose's test clock busy for ever, so for those the clock is moved by hand.
+     */
+    private fun tapToDialog(text: String) {
         rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        tap(text)
+    }
+
+    private fun settle() {
+        if (rule.mainClock.autoAdvance) rule.waitForIdle()
+        else repeat(10) { rule.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle() }
+    }
+
+    private fun shoot(screen: String) {
+        settle()
         checkTargets()
         captureScreenRoboImage("src/test/screenshots/${screen}_$name.png")
     }
@@ -120,7 +135,7 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
     @Test fun monthError() { app(error = "fixed.csv: bad start month \"2026-13\""); shoot("month_error") }
     @Test fun pay() { app(); tap("Year bonus"); shoot("bonus") }
     @Test fun payBreakdown() { app(); tap("Advance"); shoot("pay") }
-    @Test fun closeMonth() { app(); scrollTo("Close Dec 2026"); tap("Close Dec 2026"); shoot("close_month") }
+    @Test fun closeMonth() { app(); scrollTo("Close Dec 2026"); tapToDialog("Close Dec 2026"); shoot("close_month") }
     @Test fun deleteMonth() { app(); scrollTo("Delete Dec 2026"); tap("Delete Dec 2026"); shoot("delete_month") }
     @Test fun cardBill() { app(); scrollTo("Blue card"); tap("Blue card"); shoot("card_bill") }
 
@@ -148,11 +163,11 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
     @Test fun planVacations() { app(Tab.Plan); tap("Vacations"); shoot("plan_vacations") }
     @Test fun planEmpty() { app(Tab.Plan, Data()); tap("Vacations"); shoot("plan_empty") }
     @Test fun payslipLine() { app(Tab.Plan); tap("Payslip"); tap("Pension"); shoot("payslip_line") }
-    @Test fun saving() { app(Tab.Plan); tap("New tyres"); shoot("saving") }
+    @Test fun saving() { app(Tab.Plan); scrollTo("New tyres"); tap("New tyres"); shoot("saving") }
 
     // Settings and first start
     @Test fun settings() { app(); tapIcon("More"); tap("Settings"); shoot("settings") }
-    @Test fun folderDialog() { app(); tapIcon("More"); tap("Settings"); tap("Folder"); shoot("settings_folder") }
+    @Test fun folderDialog() { app(); tapIcon("More"); tap("Settings"); tapToDialog("Folder"); shoot("settings_folder") }
     @Test fun permission() { show { PermissionScreen() }; shoot("start_permission") }
     @Test fun folder() { show { FolderScreen(File("/storage/emulated/0/Cloud/Documents/Tirelire")) }; shoot("start_folder") }
 
@@ -192,7 +207,7 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
             val frame = FrameLayout(it).apply { setBackgroundColor(if (dark) 0xFF30343A.toInt() else 0xFFC9D2DC.toInt()) }
             frame.addView(views.apply(it, frame), FrameLayout.LayoutParams((size.width.value * density).toInt(), (size.height.value * density).toInt()))
             it.setContentView(frame)
-            frame.captureRoboImage("src/test/screenshots/${screen}_$name.png")
+            frame.getChildAt(0).captureRoboImage("src/test/screenshots/${screen}_$name.png")
         }.close()
     }
     @Test fun widgetSmall() = widget("widget", DpSize(350.dp, 170.dp))
