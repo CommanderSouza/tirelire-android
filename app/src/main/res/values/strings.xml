@@ -2,5 +2,267 @@
 <resources>
     <!-- The name under the icon; the app itself stays Tirelire. -->
     <string name="app_launcher_name">Budget</string>
-    <string name="widget_description">The month\'s In, Out and FREE, with arrows between months and a button to add a purchase</string>
+    <string name="widget_label">Month</string>
+    <string name="widget_description">The month\'s In, Out and Free, with arrows between months and a button to add a purchase</string>
+
+    <!-- The language of these texts and how it writes months, so month names never mix with another language. -->
+    <string name="language_tag">en</string>
+    <string name="month_full">LLLL yyyy</string>
+    <string name="month_short">LLL yyyy</string>
+
+    <!-- Actions -->
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="more">More</string>
+    <string name="settings">Settings</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="current_month">Current month</string>
+    <string name="add_purchase">Add purchase</string>
+    <string name="add_card_purchase">Add card purchase</string>
+    <string name="open_app">Open Budget</string>
+
+    <!-- Messages after a change -->
+    <string name="done_added">Added %1$s</string>
+    <string name="done_added_parts">Added %1$s in %2$dx</string>
+    <string name="done_saved">Saved</string>
+    <string name="done_deleted">Deleted</string>
+    <string name="done_deleted_name">Deleted %1$s</string>
+    <string name="done_marked">Marked</string>
+    <string name="done_created">Created %1$s</string>
+    <string name="done_closed">Closed %1$s: %2$s to savings</string>
+    <string name="done_reopened">Reopened %1$s</string>
+    <string name="done_payslip">Copied the payslip into %1$s</string>
+    <string name="not_saved">Not saved, as the files had changed: try again</string>
+    <string name="not_undone">Not undone, as the files had changed</string>
+    <string name="error_blocked">Nothing is saved until this is fixed.</string>
+    <string name="error_read">Cannot read %1$s: %2$s</string>
+    <string name="error_save">Cannot save: %1$s</string>
+
+    <!-- First start -->
+    <string name="allow_title">Allow file access</string>
+    <string name="allow_text">Your budget is a folder of CSV files that Navette syncs with the computer. To read and write them, the app needs All files access.</string>
+    <string name="allow">Allow</string>
+    <string name="folder_title">Choose the folder</string>
+    <string name="folder_text">The folder with the budget\'s files, as Navette syncs it from the computer. %1$s does not exist.</string>
+    <string name="folder">Folder</string>
+    <string name="folder_use">Use this folder</string>
+    <string name="folder_start">Start empty here</string>
+    <string name="folder_missing">No such folder</string>
+
+    <!-- Tabs -->
+    <string name="tab_month">Month</string>
+    <string name="tab_cards">Cards</string>
+    <string name="tab_plan">Plan</string>
+    <string name="plan_overview">Overview</string>
+    <string name="plan_payslip">Payslip</string>
+    <string name="plan_bills">Bills</string>
+    <string name="plan_vacations">Vacations</string>
+
+    <!-- Month -->
+    <string name="free">Free</string>
+    <string name="money_in">In</string>
+    <string name="money_out">Out</string>
+    <string name="to_pay">To pay</string>
+    <string name="planned">Plan</string>
+    <string name="closed">Closed</string>
+    <string name="paid">Paid</string>
+    <string name="received">Received</string>
+    <string name="due_day">Due day %1$d</string>
+    <string name="plan_text">%1$s is still a plan: the payslip, the bill template and the cards\' fixed charges.</string>
+    <string name="create_month">Create %1$s</string>
+    <string name="income">Income</string>
+    <string name="bills">Bills</string>
+    <string name="oneoffs">One-off payments</string>
+    <string name="maybe_group">Maybe, not counted</string>
+    <string name="carried_over">Carried over</string>
+    <string name="from_previous">From the previous month</string>
+    <string name="advance">Advance</string>
+    <string name="salary">Salary</string>
+    <string name="thirteenth_first">13º, 1st part</string>
+    <string name="thirteenth_second">13º, 2nd part</string>
+    <string name="vacation_pay">Vacation pay</string>
+    <string name="bonus_gross">Bonus, gross %1$s</string>
+    <string name="pays_back">%1$s pays back</string>
+    <string name="card_named">%1$s card</string>
+    <string name="this_month">This month</string>
+    <string name="close_month">Close %1$s</string>
+    <string name="close_month_text">Save a part of Free, carry over the rest</string>
+    <string name="copy_payslip">Copy the payslip here</string>
+    <string name="copy_payslip_text">This month takes the current payslip model</string>
+    <string name="delete_month">Delete %1$s</string>
+    <string name="to_savings">To savings</string>
+    <string name="carried_to">Carried over to %1$s</string>
+    <string name="reopen">Reopen</string>
+    <string name="reopen_month">Reopen %1$s</string>
+    <string name="reopen_question">Reopen %1$s?</string>
+    <string name="reopen_text">Its figures follow the payslip, taxes and cards again, and its %1$s leaves savings.</string>
+    <string name="delete_question">Delete %1$s?</string>
+    <string name="delete_text">Its bills, spending and paid marks go. Undo brings them back.</string>
+
+    <!-- Cards -->
+    <string name="bill_of">Bill of %1$s</string>
+    <string name="fixed">Fixed</string>
+    <string name="spending">Spending</string>
+    <string name="spending_in">Spending in %1$s</string>
+    <string name="no_spending">Nothing bought with this card</string>
+    <string name="bill_paid">Bill paid</string>
+    <string name="edit_card">Edit card</string>
+    <string name="add_card">Add a card</string>
+    <string name="no_cards">No cards yet. A card holds its fixed charges, the month\'s purchases and the bill.</string>
+    <string name="fixed_charges">Fixed charges</string>
+    <string name="fixed_ended">Ended</string>
+    <string name="add_fixed">Fixed charge</string>
+    <string name="charge_from">From %1$s</string>
+    <string name="charge_ended">Ended in %1$s</string>
+    <string name="charge_monthly">Monthly</string>
+    <string name="charge_part">%1$d of %2$d</string>
+    <string name="charge_prepaid">paid off</string>
+    <string name="owed_by">owed by %1$s</string>
+    <string name="owed_share">%1$s%% owed by %2$s</string>
+
+    <!-- Plan -->
+    <string name="savings">Savings</string>
+    <string name="put_in">Put in</string>
+    <string name="take_out">Take out</string>
+    <string name="taken_out">Taken out</string>
+    <string name="closed_month">Closed %1$s</string>
+    <string name="add_saving">Put in or take out</string>
+    <string name="year_ahead">A year ahead</string>
+    <string name="in_out">In %1$s · Out %2$s</string>
+    <string name="ends">Ends: %1$s</string>
+    <string name="year_ahead_note">Free carries into the next month when its carry is automatic. Plans hold the payslip, the bill template and the cards\' fixed charges, not daily spending.</string>
+    <string name="bill_template">Bill template</string>
+    <string name="bill_template_note">Each new month starts with these bills.</string>
+    <string name="add_bill">Bill</string>
+    <string name="no_bills">No bills yet. Each new month starts with the bills listed here.</string>
+    <string name="no_vacations">No vacations yet. Their pay and taxes go into the right months.</string>
+    <string name="add_vacation">Vacation</string>
+    <string name="vacation_paid">Paid on %1$s</string>
+    <string name="vacation_sold">%1$d sold</string>
+    <string name="vacation_13">13º %1$s</string>
+    <plurals name="vacation_days">
+        <item quantity="one">%1$d day from %2$s</item>
+        <item quantity="other">%1$d days from %2$s</item>
+    </plurals>
+    <string name="payslip_model">Payslip model</string>
+    <string name="payslip_note">New months copy it. A month already created keeps its own.</string>
+    <string name="add_payslip">Payslip line</string>
+    <string name="plain_month">A month without vacation or bonus</string>
+    <string name="advance_15">Advance (15th)</string>
+    <string name="end_of_month">End of month</string>
+    <string name="net">Net</string>
+    <string name="percent_of_salary">%1$s, %2$s of the salary</string>
+    <string name="dependants">IRRF dependants</string>
+    <string name="taxes">Taxes</string>
+    <string name="files">Files</string>
+
+    <!-- Kinds of payslip line -->
+    <string name="pay_salary">Salary</string>
+    <string name="pay_earning">Other pay</string>
+    <string name="pay_taxfree">Tax-free pay</string>
+    <string name="pay_deduction">Deduction</string>
+    <string name="pay_inss" translatable="false">INSS</string>
+    <string name="pay_irrf" translatable="false">IRRF</string>
+    <string name="pay_advance">Advance</string>
+
+    <!-- Pay breakdown -->
+    <string name="pay_of">Pay in %1$s</string>
+    <string name="worked">Worked (%1$d days)</string>
+    <string name="inss_vacation">INSS on the vacation days</string>
+    <string name="bonuses">Bonuses</string>
+    <string name="gross">Gross %1$s</string>
+    <string name="sold_days">Sold days (%1$d)</string>
+    <string name="thirteenth">13º</string>
+    <string name="thirteenth_paid">1st part, already paid</string>
+    <string name="total">Total</string>
+    <string name="card_bill">%1$s in %2$s</string>
+    <string name="bill_total">Bill</string>
+
+    <!-- Forms -->
+    <string name="kind_purchase">Purchase</string>
+    <string name="kind_bill">Bill</string>
+    <string name="kind_oneoff">One-off</string>
+    <string name="kind_income">Income</string>
+    <string name="kind_maybe">Maybe</string>
+    <string name="kind_bonus">Bonus</string>
+    <string name="new_card">New card</string>
+    <string name="card">Card</string>
+    <string name="new_payslip">New payslip line</string>
+    <string name="new_bill">New bill</string>
+    <string name="new_vacation">New vacation</string>
+    <string name="vacation">Vacation</string>
+    <string name="new_fixed">New fixed charge, %1$s</string>
+    <string name="edit_fixed">Fixed charge, %1$s</string>
+    <string name="saving_new">Savings</string>
+    <string name="saving_edit">Savings movement</string>
+    <string name="field_name">Name</string>
+    <string name="field_amount">Amount</string>
+    <string name="field_gross">Gross amount</string>
+    <string name="field_monthly">Monthly amount</string>
+    <string name="field_kind">Kind</string>
+    <string name="field_due">Due day</string>
+    <string name="field_card_due">Bill due day</string>
+    <string name="field_carry">Amount</string>
+    <string name="field_carry_note">Leave it empty to take the previous month\'s Free.</string>
+    <string name="field_pay_amount">Amount or % of the salary</string>
+    <string name="field_pay_note">INSS and IRRF are worked out, so they need no amount.</string>
+    <string name="field_first_day">First day off</string>
+    <string name="field_days">Days off (at least 5)</string>
+    <string name="field_sold">Days sold (up to 10)</string>
+    <string name="field_13">13º 1st part with it</string>
+    <string name="field_13_hint">An amount or 50%</string>
+    <string name="field_saved">To savings</string>
+    <string name="field_saved_note">Free is %1$s; what you do not save carries over. A closed month keeps its figures when the payslip, taxes or cards change later, and cannot be edited until you reopen it.</string>
+    <string name="field_month">Month</string>
+    <string name="field_note">Note</string>
+    <string name="field_owed">Owed by</string>
+    <string name="field_owed_note">Empty: yours</string>
+    <string name="field_share">Their share %</string>
+    <string name="field_start">First month on the bill</string>
+    <string name="field_instalments">Instalments</string>
+    <string name="field_instalments_note">Empty: a subscription</string>
+    <string name="field_prepaid">Paid off early, not on the bill</string>
+    <string name="field_person">Person</string>
+    <string name="field_total">Amount is the total</string>
+    <string name="me">Me</string>
+    <string name="someone_else">Someone else</string>
+    <string name="parts_once">Empty or 1: paid at once. 2 or more: a fixed charge on the card from this month.</string>
+    <string name="parts_total">Each instalment is the total ÷ %1$d, rounded to the cent.</string>
+    <string name="parts_each">The amount is each instalment, billed %1$d months from this one.</string>
+    <string name="bonus_note">Enter the full value: the month\'s IRRF takes its cut, and the net shows in the month.</string>
+
+    <!-- What is wrong with a value -->
+    <string name="bad_field">%1$s: %2$s</string>
+    <string name="bad_needed">needed</string>
+    <string name="bad_amount">not an amount</string>
+    <string name="bad_day">a day from 1 to 31</string>
+    <string name="bad_count">a whole number</string>
+    <string name="bad_percent">a percentage</string>
+    <string name="bad_amount_percent">an amount or a percentage</string>
+    <string name="bad_month">YYYY-MM</string>
+    <string name="bad_date">YYYY-MM-DD</string>
+    <string name="bad_card_name">A card with this name exists</string>
+    <string name="bad_card">Add a card on the Cards tab first</string>
+    <string name="bad_pay">This kind needs an amount or a percentage</string>
+    <string name="bad_days">A vacation part has at least 5 days</string>
+    <string name="bad_sold">At most 10 days can be sold</string>
+    <string name="bad_saved_below">Not below zero</string>
+    <string name="bad_saved_most">At most %1$s</string>
+    <string name="bad_closed">%1$s is closed: reopen it on the Month tab first</string>
+
+    <!-- Widget -->
+    <string name="widget_none">No budget for %1$s</string>
+    <string name="widget_carry">carried over</string>
+    <string name="widget_pay">payroll</string>
+    <string name="widget_income">other income</string>
+    <string name="widget_repaid">paid back</string>
+    <string name="widget_bills">bills</string>
+    <string name="widget_cards">cards</string>
+    <string name="widget_oneoffs">one-offs</string>
 </resources>

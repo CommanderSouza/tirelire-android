@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -15,6 +17,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -54,19 +57,18 @@ import local.escale.theme.EscaleTheme
 import local.escale.theme.EscaleThemeReceiver
 import local.tirelire.core.Budget
 import local.tirelire.core.Data
-import local.tirelire.core.Money
 import local.tirelire.core.Ym
 
 /**
  * The home-screen card, laid out like a calendar widget: `‹ January ›` with + and the piggy bank on the right,
- * then two tiles like Kvaesitso's weather hours: In and Out together on a surface-container tile, and FREE on a
- * primary tile, like the current hour. Colours and corners are Escale's, like the launcher's other widgets. Under
+ * then two tiles like Kvaesitso's weather hours: In and Out together on a surface-container tile, with the signs
+ * and colours of the app, and Free on a primary tile, like the current hour. Colours and corners are Escale's, like the launcher's other widgets. Under
  * another launcher the tiles are square, with the device's colours by day and fixed ones by night. No outlines and
  * no fill behind the tiles, so the wallpaper shows through (turn Borderless on). The arrows move between months, the month name
  * goes back to the current one.
  */
 class TirelireWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 110.dp), DpSize(180.dp, 200.dp)))
+    override val sizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 110.dp), DpSize(180.dp, 200.dp), DpSize(WIDE, 110.dp), DpSize(WIDE, 200.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         EscaleTheme.load(context)
@@ -91,28 +93,31 @@ class TirelireWidget : GlanceAppWidget() {
         val home = data?.let { Budget.home(it, today) } ?: today
         val ym = currentState(MONTH)?.let { Ym.parse(it) } ?: home
         val t = data?.takeIf { ym in it.months }?.let { Budget.totalsOf(it, ym) }
-        val tall = androidx.glance.LocalSize.current.height >= 200.dp
+        val res = context.resources
+        val tall = LocalSize.current.height >= 200.dp
+        // Full 48 dp targets where the month name still fits beside them.
+        val target = if (LocalSize.current.width >= WIDE) 48.dp else 36.dp
+        val bar = if (tall) 48.dp else 40.dp
         val open = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_MONTH))
         val add = actionStartActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_ADD))
         val c = GlanceTheme.colors
         Column(GlanceModifier.fillMaxSize().padding(horizontal = 4.dp)) {
-            Row(GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(R.drawable.sym_chevron_left, "Previous month", c.onSurface, move(ym.prev()))
+            Row(GlanceModifier.fillMaxWidth().height(bar), verticalAlignment = Alignment.CenterVertically) {
+                Icon(R.drawable.sym_chevron_left, res.getString(R.string.previous_month), c.onSurface, target, move(ym.prev()))
                 Box(
-                    GlanceModifier.defaultWeight().height(40.dp).cornerRadius(20.dp).clickable(actionRunCallback<MoveMonth>()),
+                    GlanceModifier.defaultWeight().height(bar).cornerRadius(EscaleTheme.corner ?: 0.dp).clickable(actionRunCallback<MoveMonth>()),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val name = ym.full().let { if (ym.year == home.year) it.substringBefore(' ') else it }
+                    val name = if (ym.year == home.year) ym.name(res) else ym.full(res)
                     Text(name, maxLines = 1, style = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium))
                 }
-                Icon(R.drawable.sym_chevron_right, "Next month", c.onSurface, move(ym.next()))
-                Spacer(GlanceModifier.width(8.dp))
-                Icon(R.drawable.sym_add, "Add purchase", c.onSurface, add)
-                Icon(R.drawable.sym_savings_fill1, "Open Tirelire", c.onSurface, open)
+                Icon(R.drawable.sym_chevron_right, res.getString(R.string.next_month), c.onSurface, target, move(ym.next()))
+                Icon(R.drawable.sym_add, res.getString(R.string.add_purchase), c.onSurface, target, add)
+                Icon(R.drawable.sym_savings_fill1, res.getString(R.string.open_app), c.onSurface, target, open)
             }
             if (t == null) {
                 Box(GlanceModifier.fillMaxWidth().defaultWeight().clickable(open), contentAlignment = Alignment.Center) {
-                    Text("No budget for ${ym.full().substringBefore(' ')}", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
+                    Text(res.getString(R.string.widget_none, ym.name(res)), style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
                 return@Column
             }
@@ -126,19 +131,20 @@ class TirelireWidget : GlanceAppWidget() {
             val accent = if (escale) c.primary else androidx.glance.color.ColorProvider(
                 day = Color(context.getColor(android.R.color.system_primary_light)), night = Color(0xFF97CBFF),
             )
+            val income = androidx.glance.color.ColorProvider(day = inColor(false), night = inColor(true))
             Tile(tile, open) {
-                Line("In", t.totalIn, c.onSurface, 15.sp, bold = false)
-                if (tall) for ((name, amount) in listOf("carried over" to t.carry, "payroll" to t.pay, "other income" to t.income, "paid back" to t.repayments)) {
-                    Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
+                Line(res.getString(R.string.money_in), t.totalIn.text(Flow.In), c.onSurface, income, 15.sp)
+                if (tall) for ((name, amount) in listOf(R.string.widget_carry to t.carry, R.string.widget_pay to t.pay, R.string.widget_income to t.income, R.string.widget_repaid to t.repayments)) {
+                    Line("  " + res.getString(name), amount.text(Flow.In), c.onSurfaceVariant, c.onSurfaceVariant, 13.sp)
                 }
                 Spacer(GlanceModifier.height(4.dp))
-                Line("Out", t.totalOut, c.onSurface, 15.sp, bold = false)
-                if (tall) for ((name, amount) in listOf("bills" to t.bills, "cards" to t.cards, "one-offs" to t.oneoffs)) {
-                    Line("  $name", amount, c.onSurfaceVariant, 13.sp, bold = false)
+                Line(res.getString(R.string.money_out), t.totalOut.text(Flow.Out), c.onSurface, c.error, 15.sp)
+                if (tall) for ((name, amount) in listOf(R.string.widget_bills to t.bills, R.string.widget_cards to t.cards, R.string.widget_oneoffs to t.oneoffs)) {
+                    Line("  " + res.getString(name), amount.text(Flow.Out), c.onSurfaceVariant, c.onSurfaceVariant, 13.sp)
                 }
             }
             Spacer(GlanceModifier.height(6.dp))
-            Tile(accent, open) { Line("Free", t.free, c.onPrimary, 15.sp, bold = true) }
+            Tile(accent, open) { Line(res.getString(R.string.free), t.free.text(), c.onPrimary, c.onPrimary, 15.sp, bold = true) }
         }
     }
 
@@ -151,17 +157,17 @@ class TirelireWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Line(label: String, amount: Money, color: ColorProvider, size: androidx.compose.ui.unit.TextUnit, bold: Boolean) {
+    private fun Line(label: String, amount: String, color: ColorProvider, amountColor: ColorProvider, size: TextUnit, bold: Boolean = false) {
         val style = TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, GlanceModifier.defaultWeight(), maxLines = 1, style = style)
-            Text(amount.toString(), maxLines = 1, style = style)
+            Text(amount, maxLines = 1, style = style.copy(color = amountColor))
         }
     }
 
     @Composable
-    private fun Icon(res: Int, description: String, tint: ColorProvider, action: androidx.glance.action.Action) {
-        Box(GlanceModifier.size(36.dp).cornerRadius(18.dp).clickable(action), contentAlignment = Alignment.Center) {
+    private fun Icon(res: Int, description: String, tint: ColorProvider, target: Dp, action: androidx.glance.action.Action) {
+        Box(GlanceModifier.size(target, target).cornerRadius(EscaleTheme.corner ?: 0.dp).clickable(action), contentAlignment = Alignment.Center) {
             Image(ImageProvider(res), description, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(tint))
         }
     }
@@ -171,6 +177,7 @@ class TirelireWidget : GlanceAppWidget() {
     companion object {
         /** The month the widget shows, `YYYY-MM`; unset means the current month (or the next created one). */
         val MONTH = stringPreferencesKey("month")
+        private val WIDE = 300.dp
         val TARGET = ActionParameters.Key<String>("target")
     }
 }

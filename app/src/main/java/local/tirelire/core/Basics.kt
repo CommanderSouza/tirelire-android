@@ -79,12 +79,6 @@ value class Money(val cents: Long) : Comparable<Money> {
 fun Iterable<Money>.sum(): Money = Money(sumOf { it.cents })
 fun <T> Iterable<T>.sumMoney(f: (T) -> Money): Money = Money(sumOf { f(it).cents })
 
-private val MONTH_NAMES = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-private val MONTH_FULL = listOf(
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-)
-
 /** A calendar month, the unit every budget figure belongs to. Stored as `YYYY-MM`. */
 data class Ym(val year: Int, val month: Int) : Comparable<Ym> {
     private val index: Long get() = year.toLong() * 12 + (month - 1)
@@ -98,15 +92,6 @@ data class Ym(val year: Int, val month: Int) : Comparable<Ym> {
 
     override fun compareTo(other: Ym) = index.compareTo(other.index)
     override fun toString() = "%04d-%02d".format(year, month)
-
-    /** `Dec 26`. */
-    fun short() = "${MONTH_NAMES[month - 1]} " + "%02d".format(Math.floorMod(year, 100))
-
-    /** `Dec 2026`. */
-    fun long() = "${MONTH_NAMES[month - 1]} $year"
-
-    /** `December 2026`. */
-    fun full() = "${MONTH_FULL[month - 1]} $year"
 
     companion object {
         fun parse(text: String): Ym? {

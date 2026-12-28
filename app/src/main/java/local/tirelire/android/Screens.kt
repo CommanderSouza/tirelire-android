@@ -1,55 +1,55 @@
+// The three tabs: Month, Cards and Plan, and the settings page.
 package local.tirelire.android
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import local.escale.theme.rounded
+import local.tirelire.core.Amount
 import local.tirelire.core.Budget
+import local.tirelire.core.CardBill
 import local.tirelire.core.Data
 import local.tirelire.core.EntryKind
+import local.tirelire.core.Fixed
 import local.tirelire.core.Money
+import local.tirelire.core.PayKind
 import local.tirelire.core.Payroll
 import local.tirelire.core.Ym
+import java.io.File
 
+/** Applies a change; the text says what was done, beside its Undo. */
 typealias Act = (String, (Data) -> Data) -> Unit
 
-private val ListPadding = PaddingValues(bottom = 96.dp)
+/** The cards of a screen, 12 dp from its edges and from each other, with room for the + at the end. */
+@Composable
+private fun Cards(content: LazyListScope.() -> Unit) = LazyColumn(
+    Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 96.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+)
+
+@Composable
+private fun dueText(day: Int?): String? = day?.let { stringResource(R.string.due_day, it) }
 
 // ---------------------------------------------------------------------------------- month
 
 @Composable
-fun MonthScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, open: (Sheet) -> Unit, act: Act) {
+fun MonthScreen(data: Data, ym: Ym, open: (Sheet) -> Unit, act: Act) {
+    val res = LocalResources.current
     val created = ym in data.months
     val closed = Budget.isClosed(data, ym)
     val editable = created && !closed
@@ -57,341 +57,324 @@ fun MonthScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, open: (Sheet) -> Unit, 
     val totals = Budget.totalsOf(data, ym)
     val pay = Budget.monthPay(data, ym)
     val nets = Budget.bonusNets(data, ym)
+    val short = ym.short(res)
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmReopen by remember { mutableStateOf(false) }
     val indexed = entries.withIndex().toList()
-    fun of(vararg k: EntryKind) = indexed.filter { it.value.kind in k }
-    fun toggle(i: Int) = act("Marked") { Budget.toggleEntry(it, ym, i) }
+    fun of(kind: EntryKind) = indexed.filter { it.value.kind == kind }
+
     /** An action only while the month can change. */
     fun ifEditable(f: () -> Unit): (() -> Unit)? = if (editable) f else null
+    fun toggle(i: Int) = ifEditable { act(res.getString(R.string.done_marked)) { Budget.toggleEntry(it, ym, i) } }
+    fun mark(kind: EntryKind, name: String) = ifEditable { act(res.getString(R.string.done_marked)) { Budget.toggleMarker(it, ym, kind, name) } }
+    fun edit(i: Int) = ifEditable { open(Sheet.Entry(ym, i)) }
+    val received = stringResource(R.string.received)
 
-    LazyColumn(contentPadding = ListPadding) {
-        item { MonthSwitcher(ym, setYm, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
+    Cards {
         item {
-            Hero(
-                "FREE", totals.free, if (closed) "closed" else if (created) null else "planned",
-                listOf("In" to totals.totalIn, "Out" to totals.totalOut, "Still to pay" to totals.unpaid),
-            )
-        }
-        if (!created) item {
-            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "${ym.full()} is a plan: the payslip, the bill template and the cards' fixed charges.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Group {
+                BigFigure(
+                    stringResource(R.string.free), totals.free,
+                    if (closed) stringResource(R.string.closed) else if (!created) stringResource(R.string.planned) else null,
+                    if (closed) R.drawable.sym_lock else R.drawable.sym_event_upcoming,
                 )
-                Spacer(Modifier.height(12.dp))
-                Button({ act("Created ${ym.long()}") { Budget.createMonth(it, ym) } }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Create ${ym.long()}") }
+                Parts(
+                    Part(stringResource(R.string.money_in), totals.totalIn, Flow.In),
+                    Part(stringResource(R.string.money_out), totals.totalOut, Flow.Out),
+                    Part(stringResource(R.string.to_pay), totals.unpaid),
+                )
+            }
+        }
+        if (!created) {
+            item { StatusCard(R.drawable.sym_event_upcoming, stringResource(R.string.plan_text, ym.full(res))) }
+            item {
+                MainButton(stringResource(R.string.create_month, short), Modifier.fillMaxWidth()) {
+                    act(res.getString(R.string.done_created, short)) { Budget.createMonth(it, ym) }
+                }
             }
         }
         item {
-            Section("Income") {
+            Group(stringResource(R.string.income)) {
                 of(EntryKind.Carry).forEach { (i, e) ->
-                    Line(e.name, (e.amount ?: totals.carry).toString(), if (e.amount == null) "From the previous month" else null,
-                        icon = R.drawable.sym_arrow_downward, onClick = ifEditable { open(Sheet.Carry(ym, i)) })
+                    Item(
+                        lineText(res, e.name).first, if (e.amount == null) stringResource(R.string.from_previous) else null, R.drawable.sym_history,
+                        e.amount ?: totals.carry, Flow.In, onClick = ifEditable { open(Sheet.Carry(ym, i)) },
+                    )
                 }
                 for (l in Budget.payLines(data, ym, pay)) {
-                    Line(l.label, l.amount.toString(), dueText(l.due), if (created) l.received else null,
-                        icon = R.drawable.sym_work,
-                        onToggle = ifEditable { act("Marked") { Budget.toggleMarker(it, ym, EntryKind.Received, l.label) } },
-                        onClick = { open(Sheet.Pay(ym)) })
+                    val (title, more) = lineText(res, l.label)
+                    Item(
+                        title, listOfNotNull(more, dueText(l.due)).joinToString(" · "), R.drawable.sym_work, l.amount, Flow.In,
+                        if (created) l.received else null, mark(EntryKind.Received, l.label), received,
+                    ) { open(Sheet.Pay(ym)) }
                 }
                 of(EntryKind.Bonus).forEachIndexed { n, (i, e) ->
-                    Line(e.name, (nets.getOrNull(n) ?: Money.ZERO).toString(), "Bonus, gross ${e.amount}", e.paid,
-                        onToggle = ifEditable { toggle(i) }, onClick = ifEditable { open(Sheet.Entry(ym, i)) })
+                    Item(
+                        e.name, stringResource(R.string.bonus_gross, (e.amount ?: Money.ZERO).text()), null, nets.getOrNull(n) ?: Money.ZERO, Flow.In,
+                        e.paid, toggle(i), received, onClick = edit(i),
+                    )
                 }
                 of(EntryKind.Income).forEach { (i, e) ->
-                    Line(e.name, (e.amount ?: Money.ZERO).toString(), dueText(e.due), if (created) e.paid else null,
-                        onToggle = ifEditable { toggle(i) }, onClick = ifEditable { open(Sheet.Entry(ym, i)) })
+                    Item(e.name, dueText(e.due), null, e.amount ?: Money.ZERO, Flow.In, e.paid, toggle(i), received, onClick = edit(i))
                 }
                 for (r in Budget.repayments(data, ym, entries)) {
-                    Line("${r.person} pays back", r.amount.toString(), r.items.joinToString(", ") { it.first }, if (created) r.received else null,
-                        icon = R.drawable.sym_person,
-                        onToggle = ifEditable { act("Marked") { Budget.toggleMarker(it, ym, EntryKind.Repay, r.person) } },
-                        onClick = { open(Sheet.Repay(ym, r.person)) })
+                    Item(
+                        stringResource(R.string.pays_back, r.person), r.items.joinToString(", ") { it.first }, R.drawable.sym_person, r.amount, Flow.In,
+                        if (created) r.received else null, mark(EntryKind.Repay, r.person), received,
+                    ) { open(Sheet.Repay(ym, r.person)) }
                 }
             }
         }
-        item {
-            Section("Bills") {
-                of(EntryKind.Bill).forEach { (i, e) ->
-                    Line(e.name, (e.amount ?: Money.ZERO).toString(), dueText(e.due), if (created) e.paid else null,
-                        onToggle = ifEditable { toggle(i) }, onClick = ifEditable { open(Sheet.Entry(ym, i)) })
+        val bills = of(EntryKind.Bill)
+        val cardBills = Budget.cardBills(data, ym, entries).filter { it.total != Money.ZERO }
+        if (bills.isNotEmpty() || cardBills.isNotEmpty()) item {
+            Group(stringResource(R.string.bills)) {
+                bills.forEach { (i, e) ->
+                    Item(e.name, dueText(e.due), R.drawable.sym_receipt_long, e.amount ?: Money.ZERO, Flow.Out, if (created) e.paid else null, toggle(i), onClick = edit(i))
                 }
-                for (c in Budget.cardBills(data, ym, entries)) {
-                    if (c.total == Money.ZERO) continue
-                    Line("${c.card} card", c.total.toString(), dueText(c.due), if (created) c.paid else null,
-                        onToggle = ifEditable { act("Marked") { Budget.toggleMarker(it, ym, EntryKind.CardBill, c.card) } },
-                        onClick = { open(Sheet.CardBill(ym, c.card)) })
-                }
+                for (c in cardBills) Item(
+                    stringResource(R.string.card_named, c.card), dueText(c.due), R.drawable.sym_credit_card, c.total, Flow.Out,
+                    if (created) c.paid else null, mark(EntryKind.CardBill, c.card),
+                ) { open(Sheet.CardBill(ym, c.card)) }
             }
         }
         val oneoffs = of(EntryKind.OneOff)
         if (oneoffs.isNotEmpty()) item {
-            Section("One-off payments") {
-                oneoffs.forEach { (i, e) ->
-                    Line(e.name, (e.amount ?: Money.ZERO).toString(), dueText(e.due), e.paid, onToggle = ifEditable { toggle(i) }, onClick = ifEditable { open(Sheet.Entry(ym, i)) })
-                }
+            Group(stringResource(R.string.oneoffs)) {
+                oneoffs.forEach { (i, e) -> Item(e.name, dueText(e.due), null, e.amount ?: Money.ZERO, Flow.Out, e.paid, toggle(i), onClick = edit(i)) }
             }
         }
         val maybe = of(EntryKind.Maybe)
         if (maybe.isNotEmpty()) item {
-            Section("Maybe · not counted") {
-                maybe.forEach { (i, e) ->
-                    Line(e.name, (e.amount ?: Money.ZERO).toString(), null, muted = true, icon = R.drawable.sym_shopping_bag, onClick = ifEditable { open(Sheet.Entry(ym, i)) })
-                }
+            Group(stringResource(R.string.maybe_group)) {
+                maybe.forEach { (i, e) -> Item(e.name, null, R.drawable.sym_shopping_bag, e.amount ?: Money.ZERO, Flow.Out, faded = true, onClick = edit(i)) }
             }
         }
         if (closed) item {
-            Section("Closed", action = { TextButton({ confirmReopen = true }) { Text("Reopen") } }) {
-                Figure("To savings", (totals.saved ?: Money.ZERO).toString())
-                Figure("Carried over to ${ym.next().long()}", totals.left.toString(), strong = true)
+            Group(stringResource(R.string.closed)) {
+                Item(stringResource(R.string.to_savings), null, R.drawable.sym_savings, totals.saved ?: Money.ZERO)
+                Item(stringResource(R.string.carried_to, ym.next().short(res)), null, R.drawable.sym_event_upcoming, totals.left)
+                Item(stringResource(R.string.reopen_month, short), null, R.drawable.sym_undo) { confirmReopen = true }
             }
         }
         if (editable) item {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                FilledTonalButton({ open(Sheet.Close(ym)) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) {
-                    Sym(R.drawable.sym_savings, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Close ${ym.long()}")
+            Group(stringResource(R.string.this_month)) {
+                Item(stringResource(R.string.close_month, short), stringResource(R.string.close_month_text), R.drawable.sym_savings) { open(Sheet.Close(ym)) }
+                Item(stringResource(R.string.copy_payslip), stringResource(R.string.copy_payslip_text), R.drawable.sym_payments) {
+                    act(res.getString(R.string.done_payslip, short)) { it.withPays(ym, it.payslip) }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton({ act("Copied the payslip into ${ym.long()}") { it.withPays(ym, it.payslip) } }) { Text("Copy the payslip here") }
-                    Spacer(Modifier.weight(1f))
-                    TextButton({ confirmDelete = true }) { Text("Delete month", color = MaterialTheme.colorScheme.error) }
-                }
+                Item(stringResource(R.string.delete_month, short), null, R.drawable.sym_delete, danger = true) { confirmDelete = true }
             }
         }
     }
-    if (confirmReopen) {
-        AlertDialog(
-            { confirmReopen = false },
-            confirmButton = { TextButton({ confirmReopen = false; act("Reopened ${ym.long()}") { Budget.reopen(it, ym) } }) { Text("Reopen") } },
-            dismissButton = { TextButton({ confirmReopen = false }) { Text("Cancel") } },
-            title = { Text("Reopen ${ym.full()}?") },
-            text = { Text("Its figures follow the payslip, taxes and cards again, and its ${(totals.saved ?: Money.ZERO)} leaves savings.") },
-        )
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            { confirmDelete = false },
-            confirmButton = { TextButton({ confirmDelete = false; act("Deleted ${ym.long()}") { it.withoutMonth(ym) } }) { Text("Delete") } },
-            dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } },
-            title = { Text("Delete ${ym.full()}?") },
-            text = { Text("Its bills, spending and paid marks go. Undo brings them back.") },
-        )
-    }
-}
-
-/** The big figure at the top of a screen, with small figures under it. */
-@Composable
-fun Hero(label: String, amount: Money, badge: String?, figures: List<Pair<String, Money>>, action: (@Composable () -> Unit)? = null) {
-    Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Column(Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                if (badge != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(badge, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
-                }
-                Spacer(Modifier.weight(1f))
-                action?.invoke()
-            }
-            Text(
-                amount.toString(), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold,
-                color = if (amount < Money.ZERO) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                for ((l, v) in figures) Column(Modifier.weight(1f)) {
-                    Text(l, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
-                    Text(v.short(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-        }
-    }
+    if (confirmReopen) ConfirmDialog(
+        stringResource(R.string.reopen_question, ym.full(res)), stringResource(R.string.reopen_text, (totals.saved ?: Money.ZERO).text()),
+        stringResource(R.string.reopen), { confirmReopen = false },
+    ) { act(res.getString(R.string.done_reopened, short)) { Budget.reopen(it, ym) } }
+    if (confirmDelete) ConfirmDialog(
+        stringResource(R.string.delete_question, ym.full(res)), stringResource(R.string.delete_text),
+        stringResource(R.string.delete), { confirmDelete = false },
+    ) { act(res.getString(R.string.done_deleted_name, short)) { it.withoutMonth(ym) } }
 }
 
 // ---------------------------------------------------------------------------------- cards
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Who pays an amount back, and which part of it. */
 @Composable
-fun CardsScreen(data: Data, ym: Ym, setYm: (Ym) -> Unit, selected: Int, select: (Int) -> Unit, open: (Sheet) -> Unit, act: Act) {
+private fun owedText(person: String, share: Double?): String? = when {
+    person.isEmpty() -> null
+    share == null -> stringResource(R.string.owed_by, person)
+    else -> stringResource(R.string.owed_share, share.pctField(), person)
+}
+
+@Composable
+fun CardsScreen(data: Data, ym: Ym, selected: Int, select: (Int) -> Unit, open: (Sheet) -> Unit, act: Act) {
     if (data.cards.isEmpty()) {
-        Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("No cards yet", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(16.dp))
-            Button({ open(Sheet.Card(null)) }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Add a card") }
-        }
+        Cards { item { EmptyState(R.drawable.sym_credit_card, stringResource(R.string.no_cards), stringResource(R.string.add_card)) { open(Sheet.Card(null)) } } }
         return
     }
+    val res = LocalResources.current
     val index = selected.coerceIn(0, data.cards.size - 1)
     val card = data.cards[index]
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PrimaryScrollableTabRow(index, Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.surfaceContainer, edgePadding = 8.dp) {
-            data.cards.forEachIndexed { i, c -> Tab(i == index, { select(i) }, text = { Text(c.name) }) }
-        }
-        IconButton({ open(Sheet.Card(null)) }) { Sym(R.drawable.sym_add_card, "Add card") }
-    }
-    val created = ym in data.months
+    Choices(data.cards.map { it.name }, index, fill = false, onAdd = { open(Sheet.Card(null)) }, addLabel = stringResource(R.string.add_card), onSelect = select)
     val closed = Budget.isClosed(data, ym)
     val entries = data.months[ym] ?: Budget.newMonth(data)
-    val bill = Budget.cardBills(data, ym, entries).firstOrNull { it.card == card.name }
-        ?: local.tirelire.core.CardBill(card.name, Money.ZERO, Money.ZERO, Money.ZERO, card.due, false)
+    val bill = Budget.cardBills(data, ym, entries).firstOrNull { it.card == card.name } ?: CardBill(card.name, Money.ZERO, Money.ZERO, Money.ZERO, card.due, false)
     val spends = entries.withIndex().filter { it.value.kind == EntryKind.Spend && it.value.card == card.name }
-    LazyColumn(contentPadding = ListPadding) {
-        item { MonthSwitcher(ym, setYm, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
-        item {
-            Hero(
-                "Bill" + (card.due?.let { " · due $it" } ?: ""), bill.total,
-                listOfNotNull(if (bill.paid) "paid" else null, if (closed) "closed" else null).joinToString(" · ").ifEmpty { null },
-                listOf("Fixed" to bill.fixed, "Spending" to bill.spending),
-            ) { IconButton({ open(Sheet.Card(card.name)) }) { Sym(R.drawable.sym_edit, "Edit card") } }
+    val (ended, charges) = data.fixed.withIndex().filter { it.value.card == card.name }.partition { it.value.instalment(ym) == null && ym >= it.value.start }
+
+    @Composable
+    fun Charge(i: Int, f: Fixed) {
+        val n = f.instalment(ym)
+        val state = when {
+            n == null && ym < f.start -> stringResource(R.string.charge_from, f.start.short(res))
+            n == null -> stringResource(R.string.charge_ended, (f.last() ?: ym).short(res))
+            f.months != null -> stringResource(R.string.charge_part, n, f.months)
+            else -> stringResource(R.string.charge_monthly)
         }
-        if (created && !closed && bill.total != Money.ZERO) item {
-            Row(Modifier.padding(horizontal = 16.dp)) {
-                FilledTonalButton({ act("Marked") { Budget.toggleMarker(it, ym, EntryKind.CardBill, card.name) } }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) {
-                    Text(if (bill.paid) "Mark not paid" else "Mark paid")
+        Item(
+            f.name, listOfNotNull(state, if (f.prepaid && n != null) stringResource(R.string.charge_prepaid) else null, owedText(f.owedBy, f.share)).joinToString(" · "),
+            if (f.months == null) R.drawable.sym_autorenew else R.drawable.sym_receipt_long, f.amount, Flow.Out, faded = n == null || f.prepaid,
+        ) { open(Sheet.Fixed(card.name, i)) }
+    }
+
+    Cards {
+        item {
+            Group {
+                BigFigure(
+                    listOfNotNull(stringResource(R.string.bill_of, ym.short(res)), dueText(card.due)).joinToString(" · "), bill.total,
+                    if (closed) stringResource(R.string.closed) else null, R.drawable.sym_lock,
+                ) { IconButton({ open(Sheet.Card(card.name)) }) { Sym(R.drawable.sym_edit, stringResource(R.string.edit_card)) } }
+                Parts(Part(stringResource(R.string.fixed), bill.fixed, Flow.Out), Part(stringResource(R.string.spending), bill.spending, Flow.Out))
+                if (ym in data.months && bill.total != Money.ZERO) {
+                    val mark: (() -> Unit)? = if (closed) null else { { act(res.getString(R.string.done_marked)) { Budget.toggleMarker(it, ym, EntryKind.CardBill, card.name) } } }
+                    Item(stringResource(R.string.bill_paid), paid = bill.paid, onPaid = mark, onClick = mark)
                 }
             }
         }
         item {
-            Section("Fixed charges", action = { AddButton { open(Sheet.Fixed(card.name, null)) } }) {
-                val fixed = data.fixed.withIndex().filter { it.value.card == card.name }
-                if (fixed.isEmpty()) Line("No instalments or subscriptions", "", muted = true)
-                for ((i, f) in fixed) {
-                    val n = f.instalment(ym)
-                    val state = when {
-                        n == null && ym < f.start -> "from ${f.start.short()}"
-                        n == null -> "ended ${f.last()?.short()}"
-                        f.months != null -> "$n/${f.months}"
-                        else -> "monthly"
-                    } + (if (f.prepaid && n != null) " · paid off" else "") +
-                        (if (f.owedBy.isNotEmpty()) " · ↩ ${f.owedBy}" + (f.share?.let { " ${it.pctField()}%" } ?: "") else "")
-                    Line(f.name, f.amount.toString(), state, muted = n == null || f.prepaid,
-                        icon = if (f.months == null) R.drawable.sym_autorenew else R.drawable.sym_receipt_long,
-                        onClick = { open(Sheet.Fixed(card.name, i)) })
-                }
+            Group(stringResource(R.string.fixed_charges)) {
+                for ((i, f) in charges) Charge(i, f)
+                AddItem(stringResource(R.string.add_fixed)) { open(Sheet.Fixed(card.name, null)) }
             }
         }
         item {
-            Section("Spending · ${ym.long()}") {
-                if (spends.isEmpty()) Line("Nothing yet", "", muted = true)
-                for ((i, e) in spends) {
-                    val owed = if (e.owedBy.isNotEmpty()) "↩ ${e.owedBy}" + (e.share?.let { " ${it.pctField()}%" } ?: "") else null
-                    Line(e.name, (e.amount ?: Money.ZERO).toString(), owed, icon = R.drawable.sym_shopping_bag,
-                        onClick = if (closed) null else { { open(Sheet.Entry(ym, i)) } })
-                }
+            Group(stringResource(R.string.spending_in, ym.short(res))) {
+                if (spends.isEmpty()) Item(stringResource(R.string.no_spending), icon = R.drawable.sym_shopping_bag, faded = true)
+                for ((i, e) in spends) Item(
+                    e.name, owedText(e.owedBy, e.share), R.drawable.sym_shopping_bag, e.amount ?: Money.ZERO, Flow.Out,
+                    onClick = if (closed) null else { { open(Sheet.Entry(ym, i)) } },
+                )
             }
         }
+        if (ended.isNotEmpty()) item { Group(stringResource(R.string.fixed_ended)) { for ((i, f) in ended) Charge(i, f) } }
     }
 }
 
 // ----------------------------------------------------------------------------------- plan
 
+enum class PlanView(@StringRes val label: Int) {
+    Overview(R.string.plan_overview), Payslip(R.string.plan_payslip), Bills(R.string.plan_bills), Vacations(R.string.plan_vacations)
+}
+
 @Composable
-fun PlanScreen(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit, act: Act) {
-    var sub by rememberSaveable { mutableStateOf(0) }
-    val titles = listOf("Overview", "Payslip", "Bills", "Vacations")
-    SecondaryTabRow(sub, containerColor = MaterialTheme.colorScheme.surfaceContainer) { titles.forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) } }
-    LazyColumn(contentPadding = ListPadding) {
-        when (sub) {
-            0 -> overview(data, goMonth, open)
-            1 -> payslip(data, open)
-            2 -> item {
-                Section("Bill template · copied into each new month", action = { AddButton { open(Sheet.TemplateBill(null)) } }) {
-                    if (data.bills.isEmpty()) Line("No bills", "", muted = true)
-                    data.bills.forEachIndexed { i, b -> Line(b.name, b.amount.toString(), dueText(b.due), icon = R.drawable.sym_receipt_long, onClick = { open(Sheet.TemplateBill(i)) }) }
+fun PlanScreen(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit) {
+    var view by rememberSaveable { mutableStateOf(PlanView.Overview) }
+    Choices(PlanView.entries.map { stringResource(it.label) }, view.ordinal, fill = true) { view = PlanView.entries[it] }
+    when (view) {
+        PlanView.Overview -> Overview(data, goMonth, open)
+        PlanView.Payslip -> Payslip(data, open)
+        PlanView.Bills -> Cards {
+            item {
+                if (data.bills.isEmpty()) EmptyState(R.drawable.sym_receipt_long, stringResource(R.string.no_bills), stringResource(R.string.new_bill)) { open(Sheet.TemplateBill(null)) }
+                else Group(stringResource(R.string.bill_template), stringResource(R.string.bill_template_note)) {
+                    data.bills.forEachIndexed { i, b -> Item(b.name, dueText(b.due), R.drawable.sym_receipt_long, b.amount, Flow.Out) { open(Sheet.TemplateBill(i)) } }
+                    AddItem(stringResource(R.string.add_bill)) { open(Sheet.TemplateBill(null)) }
                 }
             }
-            else -> item {
-                Section("Vacations", action = { AddButton { open(Sheet.Vacation(null)) } }) {
-                    if (data.vacations.isEmpty()) Line("No vacations", "", muted = true)
+        }
+        PlanView.Vacations -> Cards {
+            item {
+                if (data.vacations.isEmpty()) EmptyState(R.drawable.sym_beach_access, stringResource(R.string.no_vacations), stringResource(R.string.new_vacation)) { open(Sheet.Vacation(null)) }
+                else Group(stringResource(R.string.plan_vacations)) {
                     data.vacations.withIndex().sortedBy { it.value.start }.forEach { (i, v) ->
-                        val payYm = v.payDate().ym
-                        val salary = Budget.monthPay(data, payYm).salary
-                        val r = Payroll.receipt(v, salary, data.settings.dependants)
-                        val extra = listOfNotNull(
-                            "paid ${v.payDate().short()}",
-                            if (v.sold > 0) "${v.sold} sold" else null,
-                            if (r.advance13 != Money.ZERO) "13º ${r.advance13.short()}" else null,
+                        val r = Payroll.receipt(v, Budget.monthPay(data, v.payDate().ym).salary, data.settings.dependants)
+                        val more = listOfNotNull(
+                            stringResource(R.string.vacation_paid, v.payDate().short()),
+                            if (v.sold > 0) stringResource(R.string.vacation_sold, v.sold) else null,
+                            if (r.advance13 != Money.ZERO) stringResource(R.string.vacation_13, r.advance13.text()) else null,
                         ).joinToString(" · ")
-                        Line("${v.days} days from ${v.start.short()}", r.net.toString(), extra, icon = R.drawable.sym_beach_access, onClick = { open(Sheet.Vacation(i)) })
+                        Item(pluralStringResource(R.plurals.vacation_days, v.days, v.days, v.start.short()), more, R.drawable.sym_beach_access, r.net, Flow.In) { open(Sheet.Vacation(i)) }
+                    }
+                    AddItem(stringResource(R.string.add_vacation)) { open(Sheet.Vacation(null)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Overview(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit) {
+    val res = LocalResources.current
+    val rows = Budget.overview(data, Ym.today(), 13)
+    Cards {
+        item {
+            Group {
+                BigFigure(stringResource(R.string.savings), Budget.savingsBalance(data))
+                // Closes and hand-made movements, newest first.
+                val closes = data.months.mapNotNull { (ym, es) -> Budget.saved(es)?.let { Triple(ym, it, -1) } }
+                val moves = data.savings.mapIndexed { i, s -> Triple(s.month, s.amount, i) }
+                for ((ym, amount, i) in (closes + moves).sortedByDescending { it.first }.take(12)) {
+                    if (i < 0) Item(stringResource(R.string.closed_month, ym.short(res)), null, R.drawable.sym_savings, amount, Flow.In) { goMonth(ym) }
+                    else {
+                        val out = amount < Money.ZERO
+                        Item(
+                            data.savings[i].note.ifEmpty { stringResource(if (out) R.string.taken_out else R.string.put_in) }, ym.short(res),
+                            if (out) R.drawable.sym_arrow_upward else R.drawable.sym_arrow_downward, amount, Flow.In,
+                        ) { open(Sheet.Saving(i)) }
                     }
                 }
+                AddItem(stringResource(R.string.add_saving)) { open(Sheet.Saving(null)) }
             }
         }
-    }
-}
-
-private fun LazyListScope.overview(data: Data, goMonth: (Ym) -> Unit, open: (Sheet) -> Unit) {
-    val rows = Budget.overview(data, Ym.today(), 13)
-    item {
-        Section("Savings", action = { AddButton { open(Sheet.Saving(null)) } }) {
-            Figure("Balance", Budget.savingsBalance(data).toString(), strong = true)
-            // Closes and hand-made movements, newest first.
-            val closes = data.months.mapNotNull { (ym, es) -> Budget.saved(es)?.let { Triple(ym, it, -1) } }
-            val moves = data.savings.mapIndexed { i, s -> Triple(s.month, s.amount, i) }
-            for ((ym, amount, i) in (closes + moves).sortedByDescending { it.first }.take(12)) {
-                if (i < 0) Line("Closed ${ym.long()}", amount.toString(), null, icon = R.drawable.sym_savings, onClick = { goMonth(ym) })
-                else Line(data.savings[i].note.ifEmpty { if (amount < Money.ZERO) "Taken out" else "Put in" }, amount.toString(), ym.long(),
-                    icon = if (amount < Money.ZERO) R.drawable.sym_arrow_upward else R.drawable.sym_arrow_downward, onClick = { open(Sheet.Saving(i)) })
-            }
-        }
-    }
-    item {
-        Section("A year ahead") {
-            for (r in rows) {
-                val t = r.totals
-                val detail = "In ${t.totalIn.short()} · Out ${t.totalOut.short()}" +
-                    (if (r.ending.isNotEmpty()) " · ends: " + r.ending.joinToString(", ") { it.substringBefore(" (") } else "")
-                Line(r.ym.long() + if (r.planned) " · plan" else if (t.saved != null) " · closed" else "", t.free.toString(), detail, muted = r.planned,
-                    icon = R.drawable.sym_calendar_month, onClick = { goMonth(r.ym) })
-            }
-        }
-    }
-    item {
-        Text(
-            "FREE carries into the next month when its carry is automatic. Plans hold the payslip, the bill template " +
-                "and the cards' fixed charges, not daily spending.",
-            Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-private fun LazyListScope.payslip(data: Data, open: (Sheet) -> Unit) {
-    val ym = Ym.today()
-    val pay = Payroll.monthPay(data.payslip, data.settings.dependants, ym, emptyList(), emptyList())
-    item {
-        Section("Payslip model · new months copy it", action = { AddButton { open(Sheet.PayRow(null)) } }) {
-            data.payslip.forEachIndexed { i, p ->
-                val value = when (p.kind) {
-                    local.tirelire.core.PayKind.Inss -> pay.inssTotal.toString()
-                    local.tirelire.core.PayKind.Irrf -> pay.irrf.toString()
-                    else -> p.amount?.let { a -> if (a is local.tirelire.core.Amount.Percent) "${a.toFile()} · ${a.of(if (p.kind == local.tirelire.core.PayKind.Advance) pay.salaryWorked else pay.salary)}" else a.of(pay.salary).toString() } ?: ""
+        item {
+            Group(stringResource(R.string.year_ahead), stringResource(R.string.year_ahead_note)) {
+                for (r in rows) {
+                    val t = r.totals
+                    val state = if (r.planned) stringResource(R.string.planned) else if (t.saved != null) stringResource(R.string.closed) else null
+                    val figures = stringResource(R.string.in_out, t.totalIn.short(), t.totalOut.short())
+                    val ends = if (r.ending.isEmpty()) null else stringResource(R.string.ends, r.ending.joinToString(", ") { it.substringBefore(" (") })
+                    Item(r.ym.short(res) + (state?.let { " · $it" } ?: ""), listOfNotNull(figures, ends).joinToString("\n"), amount = t.free) { goMonth(r.ym) }
                 }
-                Line(p.name, value, p.kind.label, icon = R.drawable.sym_payments, onClick = { open(Sheet.PayRow(i)) })
             }
-        }
-    }
-    item {
-        Section("A month without vacation or bonus") {
-            Figure("Advance (15th)", pay.advance.toString())
-            Figure("End of month", pay.end.toString())
-            Figure("Net", (pay.advance + pay.end).toString(), strong = true)
-        }
-    }
-    item {
-        Section("Settings") {
-            Line("IRRF dependants", data.settings.dependants.toString(), null, icon = R.drawable.sym_person, onClick = { open(Sheet.Settings) })
-            Line("Folder", "", Hub.state.value.folder.path, icon = R.drawable.sym_folder_open, onClick = { open(Sheet.Folder) })
         }
     }
 }
 
 @Composable
-fun Chip(text: String, onClick: () -> Unit) = AssistChip(onClick, { Text(text) })
+private fun Payslip(data: Data, open: (Sheet) -> Unit) {
+    val pay = Payroll.monthPay(data.payslip, data.settings.dependants, Ym.today(), emptyList(), emptyList())
+    Cards {
+        item {
+            Group(stringResource(R.string.payslip_model), stringResource(R.string.payslip_note)) {
+                data.payslip.forEachIndexed { i, p ->
+                    val amount = when (p.kind) {
+                        PayKind.Inss -> pay.inssTotal
+                        PayKind.Irrf -> pay.irrf
+                        PayKind.Advance -> p.amount?.of(pay.salaryWorked)
+                        else -> p.amount?.of(pay.salary)
+                    }
+                    val flow = when (p.kind) {
+                        PayKind.Salary, PayKind.Earning, PayKind.TaxFree -> Flow.In
+                        PayKind.Deduction, PayKind.Inss, PayKind.Irrf -> Flow.Out
+                        PayKind.Advance -> Flow.Plain
+                    }
+                    val kind = stringResource(p.kind.text)
+                    val more = (p.amount as? Amount.Percent)?.let { stringResource(R.string.percent_of_salary, kind, it.toFile()) } ?: kind
+                    Item(p.name, more, R.drawable.sym_payments, amount, flow) { open(Sheet.PayRow(i)) }
+                }
+                AddItem(stringResource(R.string.add_payslip)) { open(Sheet.PayRow(null)) }
+            }
+        }
+        item {
+            Group(stringResource(R.string.plain_month)) {
+                Item(stringResource(R.string.advance_15), amount = pay.advance)
+                Item(stringResource(R.string.end_of_month), amount = pay.end)
+                Item(stringResource(R.string.net), amount = pay.advance + pay.end)
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------- settings
+
+/** The settings, as Escale's own. [data] is null while the folder cannot be read: only the folder can change then. */
+@Composable
+fun SettingsPage(data: Data?, folder: File, onBack: () -> Unit, open: (Sheet) -> Unit) = Page(stringResource(R.string.settings), onBack, form = false) {
+    Group(stringResource(R.string.files)) {
+        Item(stringResource(R.string.folder), folder.path, R.drawable.sym_folder_open) { open(Sheet.Folder) }
+    }
+    if (data != null) Group(stringResource(R.string.taxes)) {
+        Item(stringResource(R.string.dependants), data.settings.dependants.toString(), R.drawable.sym_person) { open(Sheet.Dependants) }
+    }
+}

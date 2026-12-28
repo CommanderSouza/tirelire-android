@@ -9,14 +9,14 @@ import java.math.RoundingMode
 import java.util.SortedMap
 import java.util.TreeMap
 
-enum class PayKind(val key: String, val label: String) {
-    Salary("salary", "Salary"),
-    Earning("earning", "Other pay"),
-    TaxFree("taxfree", "Tax-free pay"),
-    Deduction("deduction", "Deduction"),
-    Inss("inss", "INSS"),
-    Irrf("irrf", "IRRF"),
-    Advance("advance", "Advance");
+enum class PayKind(val key: String) {
+    Salary("salary"),
+    Earning("earning"),
+    TaxFree("taxfree"),
+    Deduction("deduction"),
+    Inss("inss"),
+    Irrf("irrf"),
+    Advance("advance");
 
     /** INSS and IRRF are computed, so they need no amount. */
     val computed get() = this == Inss || this == Irrf

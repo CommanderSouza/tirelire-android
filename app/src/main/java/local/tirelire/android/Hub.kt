@@ -80,7 +80,7 @@ object Hub {
                 } catch (e: DataError) {
                     _state.update { it.copy(error = e.message) }
                 } catch (e: Exception) {
-                    _state.update { it.copy(error = "Cannot read ${folder.path}: ${e.message}") }
+                    _state.update { it.copy(error = app.getString(R.string.error_read, folder.path, e.message)) }
                 }
             }
         }
@@ -148,7 +148,7 @@ object Hub {
             }
             after.save(folder, before)
         } catch (e: Exception) {
-            _state.update { it.copy(error = "Cannot save: ${e.message}") }
+            _state.update { it.copy(error = app.getString(R.string.error_save, e.message)) }
             return false
         }
         _state.update { it.copy(data = after) }

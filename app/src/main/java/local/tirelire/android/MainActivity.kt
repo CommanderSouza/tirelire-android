@@ -11,29 +11,35 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,13 +48,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import kotlinx.coroutines.launch
 import local.escale.theme.EscaleTheme
+import local.tirelire.core.Data
 import local.tirelire.core.Ym
 
 class MainActivity : ComponentActivity() {
@@ -73,8 +88,8 @@ class MainActivity : ComponentActivity() {
     private fun publishShortcut() {
         val sm = getSystemService(ShortcutManager::class.java) ?: return
         val add = ShortcutInfo.Builder(this, "add_purchase")
-            .setShortLabel("Add purchase")
-            .setLongLabel("Add card purchase")
+            .setShortLabel(getString(R.string.add_purchase))
+            .setLongLabel(getString(R.string.add_card_purchase))
             .setIcon(Icon.createWithResource(this, R.mipmap.ic_shortcut_add))
             .setIntent(Intent(this, MainActivity::class.java).setAction(ACTION_ADD).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
             .build()
@@ -87,14 +102,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab(val label: String, val icon: Int) {
-    Month("Month", R.drawable.sym_calendar_month),
-    Cards("Cards", R.drawable.sym_credit_card),
-    Plan("Plan", R.drawable.sym_monitoring),
+enum class Tab(@StringRes val label: Int, val icon: Int) {
+    Month(R.string.tab_month, R.drawable.sym_calendar_month),
+    Cards(R.string.tab_cards, R.drawable.sym_credit_card),
+    Plan(R.string.tab_plan, R.drawable.sym_monitoring),
 }
 
 @Composable
-private fun Root(pendingAdd: androidx.compose.runtime.MutableState<Boolean>) {
+private fun Root(pendingAdd: MutableState<Boolean>) {
     var allFiles by remember { mutableStateOf(Environment.isExternalStorageManager()) }
     LifecycleResumeEffect(Unit) {
         allFiles = Environment.isExternalStorageManager()
@@ -109,66 +124,66 @@ private fun Root(pendingAdd: androidx.compose.runtime.MutableState<Boolean>) {
     }
 }
 
+/** A first step before there is a budget to show, laid out as an empty screen. */
 @Composable
-private fun Setup(title: String, text: String, content: @Composable () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(R.drawable.sym_savings_fill1), null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(24.dp))
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(24.dp))
-        content()
-    }
-}
-
-@Composable
-private fun PermissionScreen() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    Setup(
-        "Allow file access",
-        "Tirelire keeps your budget in a folder of CSV files that Navette syncs with the computer. " +
-            "To read and write them, it needs All files access.",
-    ) {
-        Button({
-            context.startActivity(
-                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")),
+private fun Setup(title: String, text: String, content: @Composable ColumnScope.() -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Box(Modifier.safeDrawingPadding().imePadding(), Alignment.Center) {
+        Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BigSymbol(R.drawable.sym_folder_open)
+            Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(
+                text, Modifier.padding(top = 8.dp, bottom = 24.dp), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Allow") }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
     }
 }
 
 @Composable
-private fun FolderScreen(folder: File) {
+internal fun PermissionScreen() {
+    val context = LocalContext.current
+    Setup(stringResource(R.string.allow_title), stringResource(R.string.allow_text)) {
+        MainButton(stringResource(R.string.allow), Modifier.fillMaxWidth()) {
+            context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
+        }
+    }
+}
+
+@Composable
+internal fun FolderScreen(folder: File) {
     var path by rememberSaveable { mutableStateOf(folder.path) }
-    Setup(
-        "Choose the folder",
-        "The folder with Tirelire's files, as Navette syncs it from the computer. " +
-            "${folder.path} does not exist.",
-    ) {
-        OutlinedTextField(path, { path = it }, Modifier.fillMaxWidth(), label = { Text("Folder") }, singleLine = true)
-        Spacer(Modifier.height(16.dp))
-        Button({ Hub.setFolder(File(path.trim())) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Use this folder") }
-        Spacer(Modifier.height(8.dp))
-        FilledTonalButton({ Hub.setFolder(File(path.trim())); Hub.startEmpty() }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("Start empty here") }
+    Setup(stringResource(R.string.folder_title), stringResource(R.string.folder_text, folder.path)) {
+        TextInput(path, { path = it }, stringResource(R.string.folder))
+        MainButton(stringResource(R.string.folder_use), Modifier.fillMaxWidth()) { Hub.setFolder(File(path.trim())) }
+        MainButton(stringResource(R.string.folder_start), Modifier.fillMaxWidth(), tonal = true) { Hub.setFolder(File(path.trim())); Hub.startEmpty() }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** True until the list is scrolled down, and again when it goes back up: the + must not cover amounts for long. */
+private class ShowOnScrollUp : NestedScrollConnection {
+    var shown by mutableStateOf(true)
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (available.y < -4) shown = false else if (available.y > 4) shown = true
+        return Offset.Zero
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun App(state: HubState, pendingAdd: androidx.compose.runtime.MutableState<Boolean>, startTab: Tab = Tab.Month, startYm: Ym = Ym.today()) {
+internal fun App(state: HubState, pendingAdd: MutableState<Boolean>, startTab: Tab = Tab.Month, startYm: Ym = Ym.today()) {
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var ymText by rememberSaveable { mutableStateOf(startYm.toString()) }
     val ym = Ym.parse(ymText) ?: Ym.today()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var settings by rememberSaveable { mutableStateOf(false) }
     var cardTab by rememberSaveable { mutableStateOf(0) }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val res = LocalResources.current
+    val add = remember { ShowOnScrollUp() }
     val data = state.data
+    val covered = settings || sheet?.isPage == true
 
     LaunchedEffect(pendingAdd.value, data) {
         if (pendingAdd.value && data != null) {
@@ -178,61 +193,62 @@ internal fun App(state: HubState, pendingAdd: androidx.compose.runtime.MutableSt
     }
 
     /** Apply a change and offer to undo it. */
-    val act: (String, (local.tirelire.core.Data) -> local.tirelire.core.Data) -> Unit = { message, f ->
+    val act: Act = { message, f ->
         scope.launch {
             val saved = Hub.change(f)
             snack.currentSnackbarData?.dismiss()
             if (!saved) {
-                snack.showSnackbar("Not saved, as the files had changed: try again")
+                snack.showSnackbar(res.getString(R.string.not_saved))
                 return@launch
             }
-            val r = snack.showSnackbar(message, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Short)
-            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed && !Hub.undo()) snack.showSnackbar("Not undone, as the files had changed")
+            val r = snack.showSnackbar(message, actionLabel = res.getString(R.string.undo), duration = SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed && !Hub.undo()) snack.showSnackbar(res.getString(R.string.not_undone))
         }
     }
+    val setYm: (Ym) -> Unit = { ymText = it.toString() }
+    val show: (Tab) -> Unit = { tab = it; add.shown = true }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snack) },
+        // A page over the tabs hides them from a screen reader too.
+        if (covered) Modifier.clearAndSetSemantics {} else Modifier,
+        snackbarHost = { SnackbarHost(snack) { Snackbar(it, shape = MaterialTheme.shapes.medium) } },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        bottomBar = {
-            NavigationBar {
-                for (t in Tab.entries) NavigationBarItem(t == tab, { tab = t }, { Sym(t.icon, null) }, label = { Text(t.label) })
+        topBar = {
+            val menu = listOf(MenuAction(stringResource(R.string.settings), R.drawable.sym_settings) { settings = true })
+            if (tab == Tab.Plan) TopBar(stringResource(R.string.tab_plan), { Sym(tab.icon, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) { MoreMenu(menu) }
+            else TopBar(
+                ym.full(res),
+                {
+                    // Away from the current month the calendar goes back to it.
+                    if (ym == Ym.today()) Sym(R.drawable.sym_calendar_month, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else IconButton({ setYm(Ym.today()) }) { Sym(R.drawable.sym_today, stringResource(R.string.current_month), tint = MaterialTheme.colorScheme.primary) }
+                },
+            ) {
+                IconButton({ setYm(ym.prev()) }) { Sym(R.drawable.sym_chevron_left, stringResource(R.string.previous_month)) }
+                IconButton({ setYm(ym.next()) }) { Sym(R.drawable.sym_chevron_right, stringResource(R.string.next_month)) }
+                MoreMenu(menu)
             }
         },
+        bottomBar = { BottomTabs(tab, show) },
         floatingActionButton = {
-            if (data != null && state.error == null && tab != Tab.Plan) {
-                FloatingActionButton({
-                    val card = if (tab == Tab.Cards) data.cards.getOrNull(cardTab)?.name else null
-                    sheet = Sheet.Add(ym, card)
-                }) { Sym(R.drawable.sym_add, "Add") }
-            }
+            FloatingActionButton(
+                { sheet = Sheet.Add(ym, if (tab == Tab.Cards) data?.cards?.getOrNull(cardTab)?.name else null) },
+                Modifier.animateFloatingActionButton(add.shown && data != null && state.error == null && tab != Tab.Plan, Alignment.BottomEnd),
+            ) { Sym(R.drawable.sym_add, stringResource(R.string.add)) }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            state.error?.let { ErrorBanner(it) }
+        Column(Modifier.padding(padding).fillMaxSize().nestedScroll(add)) {
+            state.error?.let {
+                Box(Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 8.dp)) { StatusCard(R.drawable.sym_error, it + "\n" + stringResource(R.string.error_blocked), error = true) }
+            }
             if (data == null) return@Column
-            val setYm: (Ym) -> Unit = { ymText = it.toString() }
             when (tab) {
-                Tab.Month -> MonthScreen(data, ym, setYm, { sheet = it }, act)
-                Tab.Cards -> CardsScreen(data, ym, setYm, cardTab, { cardTab = it }, { sheet = it }, act)
-                Tab.Plan -> PlanScreen(data, { setYm(it); tab = Tab.Month }, { sheet = it }, act)
+                Tab.Month -> MonthScreen(data, ym, { sheet = it }, act)
+                Tab.Cards -> CardsScreen(data, ym, cardTab, { cardTab = it }, { sheet = it }, act)
+                Tab.Plan -> PlanScreen(data, { setYm(it); show(Tab.Month) }, { sheet = it })
             }
         }
     }
-    if (data != null) sheet?.let { SheetHost(data, it, { sheet = null }, { sheet = it }, act) }
-}
-
-@Composable
-private fun ErrorBanner(text: String) {
-    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
-        androidx.compose.foundation.layout.Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Sym(R.drawable.sym_error, null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Spacer(Modifier.size(12.dp))
-            Text(
-                "$text\nNothing is saved until this is fixed.",
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
+    if (settings) SettingsPage(data, state.folder, { settings = false }) { sheet = it }
+    sheet?.let { if (it == Sheet.Folder) FolderDialog { sheet = null } else if (data != null) SheetHost(data, it, { sheet = null }, act) }
 }
