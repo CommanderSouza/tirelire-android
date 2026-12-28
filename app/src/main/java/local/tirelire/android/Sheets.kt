@@ -221,7 +221,7 @@ fun SheetHost(data: Data, sheet: Sheet, close: () -> Unit, act: Act) {
         Sheet.Dependants -> FieldDialog(
             text(R.string.dependants), Field("deps", text(R.string.dependants), Kind.Count, data.settings.dependants.toString(), required = true), close,
         ) { v -> saved { it.copy(settings = Settings(v.trim().toInt())) }; null }
-        Sheet.Folder -> FolderDialog(Hub.state.value.folder, close)
+        Sheet.Folder -> Unit // App opens it, with or without data.
     }
 }
 

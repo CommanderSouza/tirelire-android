@@ -11,7 +11,7 @@ Under its icon it is called Budget (Orçamento in Portuguese).
 
 ## Features
 
-- **Month**: what is left (FREE), what came in and went out, and what is still to pay, with
+- **Month**: what is left (Free), what came in and went out, and what is still to pay, with
   the payslip worked out as the desktop does it (INSS, IRRF with dependants, vacations,
   bonuses, the 13º). Tick bills, card bills, pay and repayments as they happen; tap a line for
   its breakdown or to edit it. Months not created yet show as a plan.
@@ -19,7 +19,7 @@ Under its icon it is called Budget (Orçamento in Portuguese).
   Instalments (2 or more, the amount being each instalment or the total) and it becomes a
   fixed charge on that card from the chosen month. It remembers
   the last card and the people, and suggests past purchases as you type. Bills, one-offs,
-  income, "maybe" purchases and bonuses (at their gross value) from the same sheet.
+  income, "maybe" purchases and bonuses (at their gross value) from the same page.
 - **Cards**: each card's bill for the month, its instalments and subscriptions (3/12,
   monthly, paid off early, owed by) and the month's spending.
 - **Plan**: savings, a year ahead month by month, the payslip model, the bill template and the
@@ -30,6 +30,9 @@ Under its icon it is called Budget (Orçamento in Portuguese).
 - **Home screen**: a month widget (arrows between months, +, In and Out on one tile and Free on
   an accent tile, with their parts when tall), made to sit in Kvaesitso with Borderless on; and
   an "Add card purchase" shortcut on the icon.
+- **Settings** (⋮): the folder and the number of dependants for the IRRF.
+- In English and Brazilian Portuguese, and in the look of [Escale](https://github.com/CommanderSouza/escale):
+  its colours, corners and cards.
 - Undo after every change. Files are written atomically, only when they change, and reloaded
   when Navette brings in an edit from the computer.
 

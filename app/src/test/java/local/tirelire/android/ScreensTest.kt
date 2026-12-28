@@ -86,8 +86,10 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
         rule.waitForIdle()
     }
 
-    private fun app(tab: Tab = Tab.Month, data: Data? = Sample.data, ym: Ym = Sample.month, error: String? = null) =
-        show { App(HubState(File("/storage/emulated/0/Cloud/Documents/Tirelire"), data, error), mutableStateOf(false), tab, ym) }
+    private fun app(tab: Tab = Tab.Month, data: Data? = Sample.data, ym: Ym = Sample.month, error: String? = null) {
+        val add = mutableStateOf(false)
+        show { App(HubState(File("/storage/emulated/0/Cloud/Documents/Tirelire"), data, error), add, tab, ym) }
+    }
 
     /**
      * A text field in an AlertDialog keeps Compose's test clock busy for ever, so for those the clock is moved by hand.

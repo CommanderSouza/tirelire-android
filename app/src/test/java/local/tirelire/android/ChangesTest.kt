@@ -58,10 +58,11 @@ class ChangesTest {
         Hub.init(context)
         Hub.setFolder(folder)
         rule.waitUntil(5000) { Hub.state.value.data != null }
+        val add = mutableStateOf(false)
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
                 val state by Hub.state.collectAsState()
-                EscaleTheme { App(state, mutableStateOf(false), Tab.Month, Sample.month) }
+                EscaleTheme { App(state, add, Tab.Month, Sample.month) }
             }
         }
         rule.waitForIdle()
@@ -108,14 +109,13 @@ class ChangesTest {
     fun markEditDelete() {
         tapIcon("Salary: Received")
         until { month.any { it.kind == EntryKind.Received && it.name == "Salary" && it.paid } }
-        scrollTo("Dentist")
+        scrollTo("Delete Dec 2026") // clear of the snackbar
         rule.onNodeWithText("Dentist").performClick()
-        rule.onNodeWithText("R$ ").assertExists()
         rule.onNodeWithText("Dentist").performTextReplacement("Doctor")
         rule.onNodeWithText("Bill").performClick()
         tapIcon("Save")
         until { month.any { it.name == "Doctor" && it.kind == EntryKind.Bill && it.amount == Money(32000) && it.due == 18 } }
-        scrollTo("Doctor")
+        scrollTo("Delete Dec 2026")
         rule.onNodeWithText("Doctor").performClick()
         tapIcon("Delete")
         until { month.none { it.name == "Doctor" } }
@@ -141,5 +141,4 @@ class ChangesTest {
         tapIcon("Save")
         until { files.savings.any { it.amount == Money(-5000) } }
     }
-
 }

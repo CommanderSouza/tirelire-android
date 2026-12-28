@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -48,6 +50,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -294,9 +297,11 @@ fun Choices(labels: List<String>, selected: Int, fill: Boolean, onAdd: (() -> Un
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), verticalAlignment = Alignment.CenterVertically,
     ) {
         labels.forEachIndexed { i, label ->
+            val inView = remember { BringIntoViewRequester() }
+            if (i == selected && !share) LaunchedEffect(Unit) { inView.bringIntoView() }
             val corners: CornerBasedShape = shape(i == 0, i == labels.lastIndex && onAdd == null)
             ToggleButton(
-                i == selected, { onSelect(i) }, (if (share) Modifier.weight(1f) else Modifier).semantics { role = Role.RadioButton },
+                i == selected, { onSelect(i) }, (if (share) Modifier.weight(1f) else Modifier.bringIntoViewRequester(inView)).semantics { role = Role.RadioButton },
                 shapes = ToggleButtonShapes(corners, corners, corners), contentPadding = PaddingValues(horizontal = if (share) 4.dp else 20.dp),
                 colors = ToggleButtonDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

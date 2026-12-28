@@ -47,7 +47,7 @@ The desktop is where the month gets planned. The phone is for what happens away 
   fixed.
 - **Undo**: a snackbar with Undo after every change, keeping the last 50 states, like the
   desktop's `u`.
-- **Language**: English, like the desktop. Amounts shown as `R$ 1.234,56`; input accepts
+- **Language**: English and Brazilian Portuguese; the files keep the desktop's words. Amounts shown as `R$ 1.234,56`; input accepts
   either decimal mark.
 - **Releases**: signed APK on Disroot and Codeberg releases, installed and updated by
   Obtainium from Codeberg, as Navette for Android. One release key for life,
@@ -56,22 +56,29 @@ The desktop is where the month gets planned. The phone is for what happens away 
 
 ## Screens
 
-A bottom bar with four destinations; the month opens first.
+The look is Escale's (`docs/look.md` in its repository): every screen is built from the parts in
+`Look.kt` (top bar, cards, rows, amounts) and `Forms.kt` (form pages, fields, dialogs). Money in is
+`+` and green, money out `−` and red, so neither sign nor colour is needed to read the other; paid
+lines are grey. A form is a page, one value a dialog, a breakdown a bottom sheet.
 
-- **Month** (default: the current month; swipe or arrows for others, a today button back). A large FREE figure with
-  In, Out and "Still to pay" under it, then the sections as on the desktop: Income (payroll
+A bottom bar with three destinations; the month opens first. Settings (the folder, the IRRF
+dependants) are in the ⋮ menu.
+
+- **Month** (default: the current month; arrows for others, the calendar symbol goes back). A large FREE figure with
+  In, Out and "To pay" under it, then the sections as on the desktop: Income (payroll
   lines, bonuses, repayments), Bills (with the card bills), One-off payments, Maybe. Each line
   has a checkbox for paid or received and its due day. Tapping a line opens its details: the
   payslip breakdown for the salary, the vacation receipt, the bonus tax, the card bill's fixed
-  part and spending, who owes what. A missing month offers "Create from the payslip".
-- **Add** (the floating button, on every screen): a bottom sheet that starts on **card
+  part and spending, who owes what. A missing month shows as a plan and offers to create it. Closing
+  the month, copying the payslip into it and deleting it are the last card.
+- **Add** (the floating button of Month and Cards): a page that starts on **card
   purchase**: card (the last used one first), amount (numeric keypad), name, and an optional
-  "owed by" with share. Other kinds from a segmented button: bill, one-off, maybe, income,
+  "owed by" with share. Other kinds from its first chips: bill, one-off, maybe, income,
   bonus (gross). A home-screen shortcut opens it straight away.
-- **Cards**: one tab per card with the bill for the chosen month at the top, fixed charges
-  (n/N, monthly, prepaid, owed by) and the month's spending.
+- **Cards**: one button per card with the bill for the chosen month at the top, fixed charges
+  (n of N, monthly, paid off, owed by), the month's spending and the charges that ended.
 - **Plan**: the overview (months with In, Out, Result, Balance and the instalments that end),
-  the payslip model with dependants, the monthly bill template and the vacations.
+  the payslip model, the monthly bill template and the vacations.
 
 ## Home screen
 
@@ -84,7 +91,7 @@ theme colours on, as a horizontal strip like the launcher's own quick-action bar
   one row of rounded pills, one cell high, resizable in width. From the left: the piggy bank,
   the month's FREE (`R$ 3.885`), the next unpaid bill with its day (`Bradesco · 1 · 335`), and
   an **Add purchase** button (`+`). The strip shows as many pills as its width allows and drops
-  the bill first. Tapping FREE or the bill opens the month; `+` opens the Add sheet. Transparent
+  the bill first. Tapping FREE or the bill opens the month; `+` opens the Add page. Transparent
   outside the pills, so it needs no card behind it. It works in other launchers too.
 - **App shortcut**: "Add card purchase" on a long press of the icon, which Kvaesitso also lists
   in search.
@@ -98,7 +105,7 @@ theme colours on, as a horizontal strip like the launcher's own quick-action bar
    first.
 2. **Read-only app**: folder setup and permission, the Month screen with details, reload on
    change.
-3. **Editing**: paid and received checkboxes, the Add sheet (card purchase first), edit and
+3. **Editing**: paid and received checkboxes, the Add page (card purchase first), edit and
    delete with confirmation for deletes, undo.
 4. **The rest**: Cards and Plan screens, creating months, bonuses, vacations, payslip and
    template editing.
@@ -108,6 +115,6 @@ theme colours on, as a horizontal strip like the launcher's own quick-action bar
 
 ## Decided
 
-- The Add sheet remembers the last card and the people who owe money, and suggests names from
+- The Add page remembers the last card and the people who owe money, and suggests names from
   past purchases (Ricardo, 2026-12-07: try it, remove it if it gets in the way).
 - Home screen as above: the widget strip and the shortcut, no calendar (2026-12-07).
